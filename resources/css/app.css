@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
+
+/* Connect Tailwind names such as text-accent to the colors in the palette below. */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant js (&:where(.js *));
+@theme inline {
+  --font-sans: var(--body-font);
+  --font-pen: var(--handwriting);
+  --text-section: var(--heading-size);
+  --color-button: var(--button);
+  --color-marker: var(--marker);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-wash: var(--wash);
+  --color-rule: var(--rule);
+  --color-outline: var(--outline);
+  --shadow-print: var(--print-shadow);
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../assets/fonts/dm-sans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/caveat.woff2") format("woff2");
+}
+/* 1. Main colors, type and header height */
+:root {
+  --paper: #fcfbf8;    /* Page background */
+  --card: #ffffff;     /* Cards, dialogs and secondary buttons */
+  --ink: #151a27;      /* Headings and primary text */
+  --muted: #515969;    /* Paragraphs and supporting text */
+  --accent: #3056ed;   /* Name, links and icons */
+  --button: #3056ed;   /* Main button backgrounds */
+  --marker: #ffcb43;   /* Hand-drawn underline and stars */
+  --wash: #edf2ff;     /* Contact section and highlights */
+  --rule: #e1e2e3;     /* Section dividers */
+  --outline: #cdd0d6;  /* Button borders */
+  --footer: #0d1629;   /* Footer and the nearest line of pines */
+
+  --body-font: "DM Sans", Arial, sans-serif;
+  --handwriting: "Caveat", cursive;
+  --heading-size: clamp(2.45rem, 4.3vw, 3.75rem);
+  --print-shadow: 0 2px 5px #141c2e12, 0 12px 24px -8px #141c2e22, 0 26px 52px -20px #141c2e36;
+  --header: clamp(4.375rem, 6.35vw, 5.5rem);
+
+  color-scheme: light;
+  scroll-padding-top: calc(var(--header) + 1px);
+}
+
+/* 2. The theme button switches these colors on and off. */
+:root.dark {
+  --paper: #11151f;
+  --card: #1a2030;
+  --ink: #f6f6f9;
+  --accent: #98b3ff;
+  --muted: #bec6d6;
+  --wash: #1e2942;
+  --rule: #30394b;
+  --outline: #515b71;
+  --footer: #090f1d;
+  color-scheme: dark;
+}
+
+/* 3. One shared width centers the header, page sections and footer. */
+body { margin: 0; }
+
+.site-container {
+  width: 90%;
+  max-width: 74rem;
+  margin-inline: auto;
+}
+
+/* 4. Keyboard focus and modal scrolling */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+html:has(dialog[open]) { overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* 5. Postcard details. The dotted patch fades
+   behind the card. The tape has gently torn edges and pale paper fibers. */
+.dot-paper {
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 18%, transparent) 1px, transparent 1.4px) 0 0 / 17px 17px;
+  mask-image: radial-gradient(ellipse, black 38%, transparent 73%);
+}
+
+/* Each face turns halfway around. The hidden side stays out of the accessibility tree too. */
+.postcard-faces > * {
+  backface-visibility: hidden;
+  transform: perspective(1000px) rotateY(0);
+  transition: transform 550ms ease-in-out;
+}
+.postcard-faces > img[aria-hidden="true"] { transform: perspective(1000px) rotateY(-180deg); }
+#postcard-note[aria-hidden="true"] { transform: perspective(1000px) rotateY(180deg); }
+
+.tape {
+  background: repeating-linear-gradient(94deg, #ffffff25 0 1px, transparent 1px 3px),
+              repeating-linear-gradient(#95631512 0 1px, transparent 1px 3px), #f4dfaaed;
+  clip-path: polygon(0 0,100% 0,98% 9%,100% 17%,98% 27%,100% 37%,99% 49%,100% 55%,98% 65%,100% 79%,98% 90%,100% 100%,0 100%,2% 90%,0 80%,1% 74%,0 63%,2% 51%,0 46%,1% 33%,0 22%,2% 13%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pen-loop { stroke-dasharray: 1; animation: draw 800ms 200ms ease-out backwards; }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+
+}
+
+/* 6. Sideways scrolling stays inside this strip. Keep the native scrollbar
+   when JavaScript is disabled. Edge fades indicate more items offscreen. */
+.js #stack-scroll {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, black var(--left-edge, 0px),
+              black calc(100% - var(--right-edge, 0px)), transparent);
+}
+.js #stack-scroll::-webkit-scrollbar { display: none; }
+#stack-scroll[data-more-left] { --left-edge: 1.8rem; }
+#stack-scroll[data-more-right] { --right-edge: 1.8rem; }
+.js #stack-scroll[tabindex="0"] { cursor: pointer; }
+#stack-scroll:focus-visible { mask-image: none; }
+@media (pointer: coarse) {
+  #stack-scroll { scroll-snap-type: x proximity; }
+  #stack-scroll li { scroll-snap-align: start; }
+}
+
+/* 7. The contact illustration changes from daylight to moonlight with
+   the theme switch. Keep the mountain's base flush with the footer. */
+.contact-sky {
+  --haze: #c4d8fb;
+  --rock: #547cdd;
+  --shade: #2f54a5;
+  --ice: #91b4fa;
+  --snow: #fffef9;
+  --ridge: #385da8;
+  --hill: #233f76;
+  background: linear-gradient(172deg, #e3edff 0%, #eef4ff 54%, #ffebbd 100%);
+}
+.dark .contact-sky {
+  --haze: #354b82;
+  --rock: #3955a2;
+  --shade: #192f63;
+  --ice: #6789d8;
+  --snow: #bed3ff;
+  --ridge: #213c77;
+  --hill: #13254c;
+  background: linear-gradient(172deg, #111c36 0%, #1a2a50 60%, #485e94 100%);
+}
+.panorama { width: min(100% + 2px, 99rem); max-width: none; }
+@media (max-width: 63.999rem) {
+  .panorama { width: 110%; }
+}
+@media (max-width: 47.999rem) {
+  .panorama { width: min(188%, 65rem); }
+}
+
+/* 8. Consistent footer link targets and contrast in both themes. */
+.site-footer :focus-visible { outline-color: #ffdc74; }
+.footer-list li { display: flex; align-items: center; }
+.footer-list :is(a, button) {
+  padding-block: .625rem;
+  align-items: center;
+  gap: .3rem;
+  cursor: pointer;
+  transition: color 160ms;
+}
+.footer-list :is(a, button):hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.social-link {
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border: 1px solid #ffffff21;
+  border-radius: .85rem;
+  background: #ffffff0a;
+  color: #e3eaff;
+  transition: background-color 180ms, transform 180ms;
+}
+.social-link:is(:hover, :focus-visible) { background: var(--button); color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .social-link:hover { transform: translateY(-3px); }
+}
+
+/* 9. The student and owner forms share the same controls. */
+@layer components {
+  .print-panel {
+    @apply w-full rounded-3xl border border-rule bg-card p-5 shadow-print sm:p-8;
+  }
+  .print-title {
+    @apply text-3xl leading-tight font-extrabold tracking-[-.05em] sm:text-4xl;
+  }
+  .print-label {
+    @apply mb-2 block text-sm font-bold;
+  }
+  .print-input {
+    @apply min-h-12 w-full min-w-0 rounded-xl border border-outline bg-card px-3.5 text-base text-ink
+      transition-colors placeholder:text-muted/75 hover:border-muted focus:border-accent focus:outline-2
+      focus:outline-offset-1 focus:outline-accent/30;
+  }
+  .print-error {
+    @apply mt-2 text-sm font-medium text-red-700 dark:text-red-300;
+  }
+  .print-action {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-button
+      px-6 py-3 font-bold tracking-tight text-white transition hover:bg-[#2243ce] active:scale-[.98];
+  }
+  .print-link {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-bold
+      text-accent hover:underline hover:underline-offset-4;
+  }
+}
+
+/* A ticket should be legible on plain white paper, even from dark mode. */
+@media print {
+  html:has(#pickup-ticket) {
+    color-scheme: light;
+    --paper: white;
+    --card: white;
+    --ink: black;
+    --muted: #333;
+    --rule: #888;
+    --accent: black;
+  }
+  #pickup-ticket { break-inside: avoid; box-shadow: none; }
+}
+
+/* Honor reduced motion for menus, hover feedback, the postcard and anchors. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

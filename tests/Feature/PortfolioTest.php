@@ -1,0 +1,95 @@
+<?php
+
+use Dom\HTMLDocument;
+
+test('each portfolio page is available directly with same-tab navigation', function (string $path, string $name, array $content): void {
+    $response = $this->get($path);
+
+    $response->assertOk()->assertSeeHtml($content);
+    $page = HTMLDocument::createFromString($response->getContent());
+    expect($page->querySelectorAll('h1'))->toHaveCount(1);
+    expect($page->querySelector('footer'))->not->toBeNull();
+    expect($page->querySelector('header nav [aria-current="page"]')?->getAttribute('href'))->toBe(route($name));
+    expect($page->querySelector('header nav a[href*="#"]'))->toBeNull();
+    expect($page->querySelector('a[href^="'.url('/').'"][target="_blank"]'))->toBeNull();
+
+    foreach (['home', 'project', 'skills', 'about', 'contact'] as $destination) {
+        $link = $page->querySelector('header nav a[href="'.route($destination).'"]');
+        expect($link)->not->toBeNull();
+    }
+
+    // Skip links, menus and dialogs must still have a target on their own page.
+    foreach ($page->querySelectorAll('a[href^="#"], [aria-controls]') as $control) {
+        $id = $control->getAttribute('aria-controls') ?? substr($control->getAttribute('href'), 1);
+        expect($page->getElementById($id))->not->toBeNull();
+    }
+})->with([
+    'home' => ['/', 'home', ['id="home"', 'id="tech-stack"']],
+    'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="roadmap"']],
+    'skills' => ['/skills', 'skills', ['id="skills"', 'id="learning"']],
+    'about' => ['/about', 'about', ['id="about-title"', 'id="postcard"']],
+    'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
+]);
+
+test('the homepage introduces Aayushman and links to the featured project and booking form', function (): void {
+    $response = $this->get(route('home'));
+
+    $response->assertOk()->assertDontSeeHtml(['id="portfolio"', 'id="skills"', 'id="roadmap"']);
+    $page = HTMLDocument::createFromString($response->getContent());
+    expect($page->querySelector('#home img[alt="Aayushman Koirala"]'))->not->toBeNull();
+    expect($page->querySelector('#projects h2')?->textContent)->toContain('Lab print booking');
+    expect($page->querySelector('#projects a[href="'.route('project').'"]'))->not->toBeNull();
+    expect($page->querySelector('#projects a[href="'.route('lab-prints.create').'"]'))->not->toBeNull();
+});
+
+test('the project case study works without JavaScript and has no device switcher', function (): void {
+    $response = $this->get(route('project'));
+
+    $response->assertOk()->assertDontSeeHtml(['data-device=', 'data-screen=', 'aria-label="Project preview"']);
+    $page = HTMLDocument::createFromString($response->getContent());
+    expect($page->querySelector('#portfolio details summary')?->textContent)->not->toBeEmpty();
+});
+
+test('search engines and social previews receive distinct page titles and matching canonical URLs', function (): void {
+    $titles = [];
+    expect(public_path('share.png'))->toBeFile();
+
+    foreach (['/', '/project', '/skills', '/about', '/contact'] as $path) {
+        $response = $this->get($path)->assertOk();
+        $page = HTMLDocument::createFromString($response->getContent());
+        $canonical = $page->querySelector('link[rel="canonical"]')?->getAttribute('href');
+        $title = $page->querySelector('title')?->textContent;
+
+        expect($title)->not->toBeEmpty();
+        expect($titles)->not->toContain($title);
+        $titles[] = $title;
+        expect($canonical)->toBeUrl()->toBe(config('portfolio.url').ltrim($path, '/'));
+        expect($page->querySelector('meta[property="og:url"]')?->getAttribute('content'))->toBe($canonical);
+        expect($page->querySelector('meta[property="og:title"]')?->getAttribute('content'))->toBe($title);
+        expect($page->querySelector('meta[property="og:image"]')?->getAttribute('content'))->toBe(config('portfolio.url').'share.png');
+        expect($page->querySelector('meta[name="description"]')?->getAttribute('content'))->not->toBeEmpty();
+    }
+});
+
+test('homepage structured data identifies the author and website', function (): void {
+    $response = $this->get(route('home'));
+
+    $response->assertOk();
+    $page = HTMLDocument::createFromString($response->getContent());
+    $json = $page->querySelector('script[type="application/ld+json"]')?->textContent;
+    $schema = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+    expect(array_column($schema['@graph'], '@type'))->toContain('Person', 'WebSite');
+});
+
+test('old portfolio URLs permanently redirect to the matching standalone page', function (string $path, string $destination): void {
+    $response = $this->get($path);
+
+    $response->assertMovedPermanently()->assertLocation($destination);
+})->with([
+    ['/About', '/about'],
+    ['/Project', '/project'],
+    ['/Projects', '/project'],
+    ['/projects', '/project'],
+    ['/Skills', '/skills'],
+    ['/Contact', '/contact'],
+]);
