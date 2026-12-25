@@ -46,6 +46,8 @@ class PublishPortfolio extends Command
 
         $output->put('CNAME', $domain);
         $output->put('.nojekyll', '');
+        // GitHub Pages serves folders directly, so /welcome/ needs its own redirect.
+        $output->put('welcome/index.html', view('welcome-redirect')->render());
         foreach (['favicon.ico', 'favicon.svg', 'licenses.txt', 'share.png'] as $asset) {
             $output->put($asset, File::get(public_path($asset)));
         }

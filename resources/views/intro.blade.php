@@ -36,7 +36,7 @@
             <p
                 class="mt-4 max-w-[29em] text-[clamp(1rem,1.35vw,1.17rem)] leading-[1.65] tracking-[-.012em] text-pretty
                     text-muted max-md:mx-auto">
-                I’m a BITM student in Nepal. I build web apps with Laravel, JavaScript and SQL, including a print booking system for my classmates.
+                I’m a BITM student in Nepal. I build web apps with Laravel, JavaScript and SQL, from the first sketch of a page to the database behind it.
             </p>
 
             {{-- Named routes keep these links in sync with routes/web.php. --}}
@@ -71,23 +71,4 @@
     </div>
 
     <x-tech-stack />
-
-    <article id="projects" class="site-container my-10 grid items-center gap-5 rounded-3xl border border-accent/15 bg-wash p-6 sm:my-14 sm:grid-cols-[1fr_30%] sm:px-10 sm:py-8 lg:px-14">
-        <div>
-            <p class="text-xs font-extrabold tracking-[.14em] text-accent uppercase">Featured project</p>
-            <h2 class="mt-2 text-3xl font-extrabold tracking-[-.05em] sm:text-4xl">Lab print booking<span class="text-accent">.</span></h2>
-            <p class="mt-3 max-w-xl leading-relaxed text-pretty text-muted">
-                @if (config('portfolio.static'))
-                    I built a Laravel app to track print requests and apply a one-time discount at pickup. For now, classmates can request prints by email.
-                @else
-                    I built a way for classmates to book lab reports, save a ticket and get <strong class="whitespace-nowrap text-accent">{{ config('lab_prints.discount_percent') }}% off</strong> when they pick up their prints in class.
-                @endif
-            </p>
-            <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-                <a href="{{ route('project') }}" class="print-action">See how it works <x-icon name="forward" class="size-5" /></a>
-                <a href="{{ route('lab-prints.create') }}" class="print-link"><x-icon name="ticket" class="size-5 -rotate-12" /> {{ config('portfolio.static') ? 'Request a print' : 'Book a print' }}</a>
-            </div>
-        </div>
-        <x-print-illustration class="mx-auto w-full max-w-72 max-sm:hidden" />
-    </article>
 </section>

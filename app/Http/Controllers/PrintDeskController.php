@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckLabPrintRequest;
+use App\Http\Requests\ImportLabPrintRequest;
 use App\Models\LabPrint;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,6 +76,40 @@ class PrintDeskController extends Controller
             'paid' => (int) $paid->orders,
             'collected' => number_format((int) $paid->paisa / 100, 2),
         ];
+    }
+
+    /**
+     * A request made on GitHub Pages becomes a real booking only after the
+     * owner accepts it here. The unique code also protects against retries.
+     */
+    public function import(ImportLabPrintRequest $request): RedirectResponse
+    {
+        $walkIn = $request->input('source') === 'in-person';
+        $code = $request->validated('code');
+        $ticket = LabPrint::query()->firstOrCreate(
+            ['code' => $code],
+            [
+                ...$request->safe()->only(['name', 'report', 'copies']),
+                'request_key' => hash('sha256', 'import|'.$code),
+                'discount_percent' => config('lab_prints.discount_percent'),
+                'expires_at' => now()->addDays(config('lab_prints.valid_days')),
+            ],
+        );
+
+        if (! $ticket->wasRecentlyCreated) {
+            return to_route('lab-prints.desk')->withErrors([
+                $walkIn ? 'code' : 'message' => 'That code is already on file. The original booking has not changed.',
+            ], $walkIn ? 'walkIn' : 'import')->withInput();
+        }
+
+        if ($walkIn) {
+            return to_route('lab-prints.desk')
+                ->with('success', "Added {$ticket->name}. Enter the original price to check the discount.")
+                ->withInput(['code' => $ticket->displayCode()]);
+        }
+
+        return to_route('lab-prints.desk')
+            ->with('success', "Added {$ticket->name} to the queue. Reply to confirm their pickup.");
     }
 
     /** Printing is separate from collecting the payment at pickup. */

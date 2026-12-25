@@ -28,7 +28,23 @@ function wrapText(context, value, maxWidth) {
     return lines;
 }
 
+let version = 0;
+
+// An edit may happen while the browser is still drawing the previous request.
+export function clearTicketImage() {
+    version++;
+    const save = document.getElementById('save-ticket');
+    const help = document.getElementById('image-help');
+    if (save.href) URL.revokeObjectURL(save.href);
+    save.removeAttribute('href');
+    save.hidden = true;
+    help.hidden = true;
+    help.querySelector('details').open = false;
+    help.querySelector('img').removeAttribute('src');
+}
+
 export async function prepareTicketImage(ticket) {
+    const current = ++version;
     await document.fonts.ready;
     const read = selector => ticket.querySelector(selector).textContent.trim();
     const canvas = document.createElement('canvas');
@@ -38,7 +54,7 @@ export async function prepareTicketImage(ticket) {
     const reports = wrapText(context, read('[data-report]'), 428);
     const payment = ticket.querySelectorAll('[data-payment] dl > div');
 
-    // Use the server's displayed amounts and dates. Only the layout changes for the image.
+    // The image mirrors the ticket, including payment details only for a real receipt.
     const divider = 254 + (names.length + reports.length) * 30 + payment.length * 44;
     const height = divider + 210;
     canvas.width = 1080;
@@ -113,6 +129,7 @@ export async function prepareTicketImage(ticket) {
     const save = document.getElementById('save-ticket');
     const help = document.getElementById('image-help');
     const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (current !== version) return;
     if (!image) throw new Error('Could not create the ticket image.');
     save.download = 'lab-' + ticket.dataset.kind + '-' + code + '.png';
     save.href = URL.createObjectURL(image);

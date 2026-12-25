@@ -5,7 +5,7 @@
         <span aria-hidden="true" class="tape absolute -top-[3.5%] left-[30%] z-10 aspect-[4/1] w-[40%] -rotate-9"></span>
         <img src="{{ Vite::asset('resources/assets/images/MY-photo.jpeg') }}" width="760" height="1280"
             alt="Aayushman Koirala" fetchpriority="high" class="aspect-[.92] w-full rounded-md object-cover object-[50%_22%]">
-        <figcaption class="flex items-center justify-between gap-3 px-2 py-[4%] font-pen text-2xl leading-none font-bold lg:text-[1.85rem]">
+        <figcaption class="flex items-center justify-between gap-3 px-2 py-[4%] font-pen text-2xl leading-none font-bold max-[380px]:gap-1 max-[380px]:text-lg lg:text-[1.85rem]">
             <span class="inline-flex items-center gap-1.5"><x-icon name="pin" class="size-[.8em] text-[#3056ed]" /> Based in Nepal</span>
             <svg aria-hidden="true" viewBox="0 0 100 40" class="w-[26%] fill-none stroke-current" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
                 <path d="M3 34 20 15l10 10L49 3l23 23 10-10 15 18M16 27l5-5m13 6 12-14 4 4 5-5 7 9m5 9 7-7M6 37q45-5 87 0"/>

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 // Each URL has its own Blade page. Use the route name when linking from a view.
 Route::view('/', 'welcome')->name('home');
+Route::permanentRedirect('/welcome', '/');
 
 Route::get('/project', function (): View {
     return view('Project');
@@ -32,6 +33,7 @@ Route::prefix('lab-prints')->name('lab-prints.')->group(function (): void {
 
     Route::prefix('desk')->middleware(RequirePrintOwner::class)->group(function (): void {
         Route::get('/', [PrintDeskController::class, 'index'])->name('desk');
+        Route::post('import', [PrintDeskController::class, 'import'])->name('import');
         Route::post('{id}/ready', [PrintDeskController::class, 'markReady'])->whereNumber('id')->name('ready');
         Route::delete('{id}/ready', [PrintDeskController::class, 'undoReady'])->whereNumber('id')->name('undo-ready');
         Route::get('{id}/receipt', [PrintDeskController::class, 'receipt'])->whereNumber('id')->name('receipt');

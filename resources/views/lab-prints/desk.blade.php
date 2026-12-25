@@ -7,8 +7,9 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 <a href="{{ route('lab-prints.create') }}" class="print-link">Booking page <x-icon name="external" class="size-4" /></a>
+                {{-- The owner runs Laravel locally. Classmates need the public URL. --}}
                 <button type="button" class="hidden min-h-11 cursor-pointer items-center gap-2 rounded-full border border-outline bg-card px-4 font-bold hover:border-accent hover:text-accent js:inline-flex"
-                    data-copy="{{ route('lab-prints.create') }}" data-copied="Booking link copied. Share it with your class.">
+                    data-copy="{{ rtrim(config('portfolio.url'), '/').route('lab-prints.create', absolute: false) }}/" data-copied="Booking link copied. Share it with your class.">
                     <x-icon name="copy" class="size-4" /> Copy booking link
                 </button>
             </div>
@@ -36,7 +37,10 @@
         </dl>
 
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_2fr] lg:gap-8">
-            @include('lab-prints.partials.pickup')
+            <div class="min-w-0 space-y-5">
+                @include('lab-prints.partials.pickup')
+                @include('lab-prints.partials.import')
+            </div>
 
             <section id="bookings" aria-labelledby="bookings-title" class="min-w-0 rounded-3xl border border-rule bg-card p-4 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">

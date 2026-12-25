@@ -133,6 +133,7 @@ describe('owner pickup', function (): void {
 
     test('the desk lists only active pickups', function (): void {
         $this->freezeSecond();
+        config(['portfolio.url' => 'https://portfolio.example/']);
         $active = LabPrint::factory()->create(['report' => 'Current <b>lab</b>', 'name' => 'Sam <i>K</i>']);
         LabPrint::factory()->create(['report' => 'Expired lab', 'expires_at' => now()]);
         LabPrint::factory()->create(['report' => 'Collected lab', 'redeemed_at' => now(), 'price_rupees' => 100]);
@@ -140,7 +141,7 @@ describe('owner pickup', function (): void {
         $response = $this->get(route('lab-prints.desk'));
 
         $response->assertOk()->assertSeeHtml('name="robots" content="noindex,nofollow"')
-            ->assertSeeHtml('data-copy="'.route('lab-prints.create').'"')
+            ->assertSeeHtml('data-copy="https://portfolio.example/lab-prints/"')
             ->assertSee([$active->name, $active->report])
             ->assertDontSeeHtml([$active->name, $active->report])
             ->assertDontSee(['Expired lab', 'Collected lab', $active->displayCode(), $active->code]);

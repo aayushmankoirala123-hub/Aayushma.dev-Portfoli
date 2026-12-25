@@ -26,19 +26,18 @@
                     </svg>
                 </a>
             @endforeach
-            <a class="hidden min-h-11 items-center gap-2 rounded-md px-3 text-accent max-sm:flex" href="{{ route('lab-prints.create') }}">
-                <x-icon name="ticket" class="size-5" /> Lab prints · {{ config('lab_prints.discount_percent') }}% off
-            </a>
         </nav>
 
-        <div class="flex items-center gap-1 justify-self-end sm:gap-3 lg:gap-5">
+        <div class="flex items-center gap-1 justify-self-end max-[360px]:gap-0 sm:gap-3 lg:gap-5">
             <x-theme-toggle />
-            <a href="{{ route('lab-prints.create') }}"
-                class="group hidden min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[0.95rem]
+            {{-- Keep a tap target beside the theme switch even when the mobile menu is closed. --}}
+            <a href="{{ route('lab-prints.create') }}" aria-label="Lab prints" title="Lab prints"
+                @if (request()->routeIs('lab-prints.create')) aria-current="page" @endif
+                class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[0.95rem]
                     font-bold tracking-tight text-paper transition hover:bg-button hover:text-white
-                    active:scale-95 sm:inline-flex md:max-lg:px-3">
+                    active:scale-95 max-sm:size-11 max-sm:px-0 md:max-lg:px-3 aria-[current]:bg-button aria-[current]:text-white">
                 <x-icon name="ticket" class="size-5 -rotate-12 motion-safe:transition-transform motion-safe:group-hover:rotate-0" />
-                Lab prints
+                <span class="max-sm:hidden">Lab prints</span>
             </a>
             <button id="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Open menu"
                 class="group hidden size-11 cursor-pointer items-center justify-center rounded-full hover:bg-wash

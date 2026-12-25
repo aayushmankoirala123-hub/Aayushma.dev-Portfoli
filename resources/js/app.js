@@ -269,9 +269,9 @@ function setupClipboard() {
     const button = document.querySelector('[data-copy]');
     if (!button) return;
     const status = document.getElementById('copy-status');
-    const value = button.dataset.copy;
     let reset;
     button.addEventListener('click', async () => {
+        const value = button.dataset.copy;
         clearTimeout(reset);
         try {
             await navigator.clipboard.writeText(value);
@@ -294,8 +294,17 @@ setupTheme();
 setupClipboard();
 document.querySelector('[data-print-ticket]')?.addEventListener('click', () => window.print());
 
+// The static site fills the ticket only after the student reviews the form.
 const ticket = document.getElementById('pickup-ticket');
-if (ticket) {
+const requestForm = document.getElementById('print-request');
+if (requestForm) {
+    import('./print-request.js').then(({ setupPrintRequest }) => setupPrintRequest(requestForm, ticket))
+        .catch(() => {
+            // Keep email available if a cached page points to a missing module.
+            requestForm.hidden = true;
+            document.getElementById('request-fallback').hidden = false;
+        });
+} else if (ticket) {
     import('./ticket-image.js').then(({ prepareTicketImage }) => prepareTicketImage(ticket))
         .catch(() => {
             const help = document.getElementById('image-help');

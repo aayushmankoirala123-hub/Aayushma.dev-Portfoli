@@ -2,13 +2,14 @@
 
 return [
     // Use your public domain here, even when testing the site on localhost.
-    'url' => rtrim(env('PORTFOLIO_URL', 'https://www.aayushmankoirala.com.np'), '/').'/',
+    'url' => rtrim(env('PORTFOLIO_URL', 'https://aayushmankoirala.com.np'), '/').'/',
     'name' => 'Aayushman Koirala',
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
     'description' => 'Explore web projects by Aayushman Koirala, a full-stack developer and BITM student in Nepal working with JavaScript, React, Node.js, SQL and Laravel.',
 
     // The contact section, footer and search metadata share these details.
     'email' => 'aayushmankoirala123@gmail.com',
+    'repository' => 'https://github.com/aayushmankoirala123-hub/Aayushma.dev-Portfoli',
     'social' => [
         'GitHub' => 'https://github.com/aayushmankoirala123-hub',
         'LinkedIn' => 'https://www.linkedin.com/in/aayushman-koirala-b424353ab/',
@@ -31,8 +32,8 @@ return [
     // Each public page gets its own search and social preview.
     'pages' => [
         'lab-prints.create' => [
-            'title' => 'Request a lab print | Aayushman Koirala',
-            'description' => 'Contact Aayushman about lab report prints for class. Email the title and number of copies, then confirm pickup in person.',
+            'title' => 'Lab report print tickets | Aayushman Koirala',
+            'description' => 'Save a lab report print ticket for class or email Aayushman a request in advance. Get a discount and pay in person at pickup.',
         ],
         'project' => [
             'title' => 'Web Development Projects | Aayushman Koirala',

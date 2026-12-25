@@ -1,4 +1,4 @@
-{{-- Only the student has the full code. Confirm the price before collecting payment. --}}
+{{-- Confirm the price before collecting payment. --}}
 <section class="rounded-3xl border border-accent/15 bg-wash p-5 sm:p-6" aria-labelledby="pickup-title">
     <h2 id="pickup-title" class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
         <x-icon name="ticket" class="size-6 -rotate-12 text-accent" /> Ticket pickup

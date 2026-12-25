@@ -2,13 +2,17 @@
 
 <x-layout>
     <x-slot:metadata>
-        <title>{{ $title }} | {{ config('portfolio.name') }}</title>
-        @if (request()->routeIs('lab-prints.create'))
-            <meta name="description" content="Book a printed lab report with Aayushman Koirala. Show your ticket in class for {{ config('lab_prints.discount_percent') }}% off and pay at pickup.">
-            <link rel="canonical" href="{{ config('portfolio.url') }}lab-prints">
+        @if (config('portfolio.static'))
+            <x-seo />
         @else
-            {{-- Keep private tickets and the print desk out of search results. --}}
-            <meta name="robots" content="noindex,nofollow">
+            <title>{{ $title }} | {{ config('portfolio.name') }}</title>
+            @if (request()->routeIs('lab-prints.create'))
+                <meta name="description" content="Book a printed lab report with Aayushman Koirala. Show your ticket in class for {{ config('lab_prints.discount_percent') }}% off and pay at pickup.">
+                <link rel="canonical" href="{{ config('portfolio.url') }}lab-prints">
+            @else
+                {{-- Keep private tickets and the print desk out of search results. --}}
+                <meta name="robots" content="noindex,nofollow">
+            @endif
         @endif
     </x-slot:metadata>
 
@@ -40,7 +44,9 @@
     <x-slot:pageFooter>
         <footer class="site-container flex min-h-19 flex-wrap items-center justify-between gap-x-4 border-t border-rule text-sm font-semibold text-muted print:hidden">
             <a class="py-3 hover:text-accent" href="{{ route('contact') }}">Contact Aayushman</a>
-            @if ($owner || request()->routeIs('lab-prints.login'))
+            @if (config('portfolio.static'))
+                <a class="py-3 hover:text-accent" href="{{ route('home') }}">Back to portfolio</a>
+            @elseif ($owner || request()->routeIs('lab-prints.login'))
                 <a class="py-3 hover:text-accent" href="{{ route('lab-prints.create') }}">Book a print</a>
             @else
                 <a class="py-3 hover:text-accent" href="{{ route('lab-prints.desk') }}">Owner sign in</a>

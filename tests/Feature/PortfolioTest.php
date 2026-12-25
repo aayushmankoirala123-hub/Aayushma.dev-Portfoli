@@ -31,15 +31,29 @@ test('each portfolio page is available directly with same-tab navigation', funct
     'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
 ]);
 
-test('the homepage introduces Aayushman and links to the featured project and booking form', function (): void {
+test('the homepage shares its sections with the standalone pages and keeps printing in the header', function (): void {
     $response = $this->get(route('home'));
 
-    $response->assertOk()->assertDontSeeHtml(['id="portfolio"', 'id="skills"', 'id="roadmap"']);
+    $response->assertOk()->assertDontSeeHtml('id="roadmap"');
     $page = HTMLDocument::createFromString($response->getContent());
     expect($page->querySelector('#home img[alt="Aayushman Koirala"]'))->not->toBeNull();
-    expect($page->querySelector('#projects h2')?->textContent)->toContain('Lab print booking');
+    expect($page->querySelectorAll('#projects article'))->toHaveCount(1);
+    expect($page->querySelector('#portfolio h3')?->textContent)->toContain('Aayushman.dev');
+    expect($page->querySelector('#skills dl')?->textContent)->toContain('Frontend', 'Backend', 'Databases');
+    expect($page->querySelector('#about-title')?->textContent)->toContain('About me');
+    expect($page->querySelector('#contact-title')?->textContent)->toContain('Got a project', 'in mind?');
     expect($page->querySelector('#projects a[href="'.route('project').'"]'))->not->toBeNull();
-    expect($page->querySelector('#projects a[href="'.route('lab-prints.create').'"]'))->not->toBeNull();
+    expect($page->querySelector('#skills a[href="'.route('skills').'"]'))->not->toBeNull();
+    expect($page->querySelector('#contact a[href="'.route('contact').'"]'))->not->toBeNull();
+    expect($page->querySelector('main')->textContent)->not->toContain('print booking', 'lab report');
+    expect($page->querySelectorAll('a[href="'.route('lab-prints.create').'"]'))->toHaveCount(1);
+    expect($page->querySelector('header a[href="'.route('lab-prints.create').'"]'))->not->toBeNull();
+
+    $ids = [];
+    foreach ($page->querySelectorAll('[id]') as $element) {
+        $ids[] = $element->getAttribute('id');
+    }
+    expect($ids)->toBe(array_values(array_unique($ids)));
 });
 
 test('the project case study works without JavaScript and has no device switcher', function (): void {
@@ -86,6 +100,7 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
 
     $response->assertMovedPermanently()->assertLocation($destination);
 })->with([
+    ['/welcome', '/'],
     ['/About', '/about'],
     ['/Project', '/project'],
     ['/Projects', '/project'],
