@@ -2,7 +2,7 @@
 
 return [
     // Use your public domain here, even when testing the site on localhost.
-    'url' => rtrim(env('PORTFOLIO_URL', 'https://aayushman.dev'), '/').'/',
+    'url' => rtrim(env('PORTFOLIO_URL', 'https://www.aayushmankoirala.com.np'), '/').'/',
     'name' => 'Aayushman Koirala',
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
     'description' => 'Explore web projects by Aayushman Koirala, a full-stack developer and BITM student in Nepal working with JavaScript, React, Node.js, SQL and Laravel.',
@@ -30,6 +30,10 @@ return [
 
     // Each public page gets its own search and social preview.
     'pages' => [
+        'lab-prints.create' => [
+            'title' => 'Request a lab print | Aayushman Koirala',
+            'description' => 'Contact Aayushman about lab report prints for class. Email the title and number of copies, then confirm pickup in person.',
+        ],
         'project' => [
             'title' => 'Web Development Projects | Aayushman Koirala',
             'description' => 'Explore Aayushman’s Laravel lab print booking system and portfolio. Read how each project works, which tools he used and what he learned.',

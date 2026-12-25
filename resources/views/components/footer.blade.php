@@ -28,7 +28,9 @@
                 <h2 id="explore-links" class="mb-4 text-[.8125rem] font-bold tracking-[.14em] text-white uppercase">Explore</h2>
                 <ul class="footer-list">
                     <li><a href="{{ route('lab-prints.create') }}">Lab prints</a></li>
-                    <li><a href="{{ route('admin') }}">Admin dashboard</a></li>
+                    @unless (config('portfolio.static'))
+                        <li><a href="{{ route('admin') }}">Admin dashboard</a></li>
+                    @endunless
                     <li>
                         <a href="{{ config('portfolio.social.GitHub') }}?tab=repositories" class="inline-flex" target="_blank" rel="noopener noreferrer">
                             Repositories <x-icon name="external" class="size-4" />

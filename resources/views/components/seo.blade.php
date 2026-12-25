@@ -5,6 +5,9 @@
     $page = $profile['pages'][$pageName] ?? $profile;
     $site = $profile['url'];
     $url = rtrim($site, '/').route($pageName, absolute: false);
+    if (config('portfolio.static')) {
+        $url = rtrim($url, '/').'/';
+    }
     $image = $site.'share.png';
     $imageAlt = $profile['name'].'’s developer portfolio with a postcard of the Himalayas';
 @endphp

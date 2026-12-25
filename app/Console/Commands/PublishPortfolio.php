@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Vite;
+
+#[Signature('portfolio:publish')]
+#[Description('Render the public portfolio into docs/ for GitHub Pages')]
+class PublishPortfolio extends Command
+{
+    /**
+     * Only these views can go online. Tickets, accounts and the database stay private.
+     */
+    private const array PAGES = [
+        'home' => 'welcome',
+        'project' => 'Project',
+        'skills' => 'Skills',
+        'about' => 'About',
+        'contact' => 'contact',
+        'lab-prints.create' => 'lab-prints.email',
+    ];
+
+    public function handle(): int
+    {
+        if (Vite::isRunningHot() || ! is_file(public_path('build/manifest.json'))) {
+            $this->error('Stop the Vite development server, then run npm run pages.');
+
+            return self::FAILURE;
+        }
+
+        $domain = trim(File::get(base_path('CNAME')));
+        $site = 'https://'.$domain.'/';
+        config(['portfolio.static' => true, 'portfolio.url' => $site]);
+        $output = Storage::build([
+            'driver' => 'local',
+            'root' => config('portfolio.publish_path', base_path('docs')),
+            'visibility' => 'public',
+            'throw' => true,
+        ]);
+
+        $output->put('CNAME', $domain);
+        $output->put('.nojekyll', '');
+        foreach (['favicon.ico', 'favicon.svg', 'licenses.txt', 'share.png'] as $asset) {
+            $output->put($asset, File::get(public_path($asset)));
+        }
+
+        // Vite adds a version to each filename. Copy just this build's files.
+        foreach (File::json(public_path('build/manifest.json')) as $entry) {
+            $file = 'build/'.$entry['file'];
+            $output->put($file, File::get(public_path($file)));
+        }
+
+        $locations = [];
+        foreach (self::PAGES as $name => $view) {
+            $route = Route::getRoutes()->getByName($name);
+            request()->setRouteResolver(fn () => $route);
+            $folder = $this->folder($name);
+            $html = view($view)->render();
+            $output->put($folder.'index.html', $this->relativeLinks($html, $folder));
+            $locations[] = '<url><loc>'.$site.$folder.'</loc></url>';
+        }
+
+        $output->put('sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
+            .implode("\n", $locations)."\n</urlset>\n");
+        $output->put('robots.txt', "User-agent: *\nAllow: /\nSitemap: ".$site."sitemap.xml\n");
+        $this->info('Portfolio ready in docs/. Commit and push the updated files to publish.');
+
+        return self::SUCCESS;
+    }
+
+    private function folder(string $name): string
+    {
+        $path = trim(route($name, absolute: false), '/');
+
+        return $path === '' ? '' : $path.'/';
+    }
+
+    /**
+     * Relative navigation works on the project URL and the custom domain.
+     * Search engines still receive the full HTTPS URL in the page metadata.
+     */
+    private function relativeLinks(string $html, string $folder): string
+    {
+        $root = $folder === '' ? './' : str_repeat('../', substr_count($folder, '/'));
+        $html = strtr($html, [
+            asset('build').'/' => $root.'build/',
+            asset('favicon.svg') => $root.'favicon.svg',
+        ]);
+        $links = [];
+        foreach (array_keys(self::PAGES) as $name) {
+            $links['href="'.route($name).'"'] = 'href="'.$root.$this->folder($name).'"';
+        }
+
+        $html = preg_replace_callback('/<a\b[^>]*>/', fn (array $match): string => strtr($match[0], $links), $html);
+
+        return preg_replace('/[ \t]+$/m', '', $html);
+    }
+}

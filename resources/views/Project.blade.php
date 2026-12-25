@@ -18,15 +18,18 @@
             <div>
                 <p class="w-fit -rotate-2 font-pen text-[1.75rem] leading-none font-bold text-accent">Built for my class</p>
                 <h2 class="mt-3 text-[clamp(1.8rem,3.3vw,2.75rem)] leading-tight font-bold tracking-[-.055em]">Lab print booking</h2>
-                <p class="mt-3 leading-relaxed text-pretty text-muted lg:text-lg">I needed a way to track which lab reports my classmates wanted and how many copies to print. Now they book online and show a ticket in class for {{ config('lab_prints.discount_percent') }}% off.</p>
-                <p class="mt-3 leading-relaxed text-pretty text-muted">I mark orders ready in a private dashboard. At pickup, Laravel checks that the ticket is still valid and applies the discount once.</p>
+                <p class="mt-3 leading-relaxed text-pretty text-muted lg:text-lg">I needed a way to track which lab reports my classmates wanted and how many copies to print. I built a Laravel app that issues a ticket for {{ config('lab_prints.discount_percent') }}% off at pickup.</p>
+                <p class="mt-3 leading-relaxed text-pretty text-muted">The private dashboard lets me mark orders ready, validate each ticket and apply the discount once.</p>
+                @if (config('portfolio.static'))
+                    <p class="mt-3 text-sm font-semibold text-muted">The booking app is offline. I’m taking print requests by email.</p>
+                @endif
                 <ul aria-label="Lab print technologies" class="mt-5 flex flex-wrap gap-2">
                     @foreach (['Laravel', 'Blade', 'SQLite'] as $tool)
                         <li class="rounded-lg border border-rule bg-card px-3 py-1.5 text-sm font-semibold">{{ $tool }}</li>
                     @endforeach
                 </ul>
                 <a href="{{ route('lab-prints.create') }}" class="print-action mt-6">
-                    Book a print <x-icon name="forward" class="size-5" />
+                    {{ config('portfolio.static') ? 'Request a print' : 'Book a print' }} <x-icon name="forward" class="size-5" />
                 </a>
             </div>
         </article>

@@ -76,10 +76,16 @@
         <div>
             <p class="text-xs font-extrabold tracking-[.14em] text-accent uppercase">Featured project</p>
             <h2 class="mt-2 text-3xl font-extrabold tracking-[-.05em] sm:text-4xl">Lab print booking<span class="text-accent">.</span></h2>
-            <p class="mt-3 max-w-xl leading-relaxed text-pretty text-muted">I built a way for classmates to book lab reports, save a ticket and get <strong class="whitespace-nowrap text-accent">{{ config('lab_prints.discount_percent') }}% off</strong> when they pick up their prints in class.</p>
+            <p class="mt-3 max-w-xl leading-relaxed text-pretty text-muted">
+                @if (config('portfolio.static'))
+                    I built a Laravel app to track print requests and apply a one-time discount at pickup. For now, classmates can request prints by email.
+                @else
+                    I built a way for classmates to book lab reports, save a ticket and get <strong class="whitespace-nowrap text-accent">{{ config('lab_prints.discount_percent') }}% off</strong> when they pick up their prints in class.
+                @endif
+            </p>
             <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <a href="{{ route('project') }}" class="print-action">See how it works <x-icon name="forward" class="size-5" /></a>
-                <a href="{{ route('lab-prints.create') }}" class="print-link"><x-icon name="ticket" class="size-5 -rotate-12" /> Book a print</a>
+                <a href="{{ route('lab-prints.create') }}" class="print-link"><x-icon name="ticket" class="size-5 -rotate-12" /> {{ config('portfolio.static') ? 'Request a print' : 'Book a print' }}</a>
             </div>
         </div>
         <x-print-illustration class="mx-auto w-full max-w-72 max-sm:hidden" />
