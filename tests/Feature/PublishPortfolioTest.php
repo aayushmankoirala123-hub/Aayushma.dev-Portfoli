@@ -47,7 +47,7 @@ test('GitHub Pages contains only public pages with working navigation and assets
     $admin = $disk->get('admin/index.html');
     expect($disk->get('dashboard/index.html'))->toBe($admin);
     expect($admin)->toContain('noindex,nofollow', 'Username', 'Password', 'href="../lab-prints/"', 'href="../admin/pickups/"')
-        ->not->toContain('ADMIN_KEY', 'localhost', '_token', 'owner.hash');
+        ->not->toContain('ADMIN_DIGEST', 'ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
     expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
@@ -166,4 +166,28 @@ test('publishing stops before copying a local Vite development URL', function ()
     $this->artisan('portfolio:publish')->assertFailed();
 
     $disk->assertMissing('index.html');
+});
+
+test('the Worker renders online booking and owner pages without touching GitHub Pages or uploading notes', function (): void {
+    $pages = Storage::fake('pages');
+    $worker = Storage::fake('worker');
+    $pages->put('dashboard/index.html', 'existing page');
+    config([
+        'portfolio.publish_path' => $pages->path(''),
+        'portfolio.worker_path' => $worker->path(''),
+        'portfolio.online_prints' => false,
+    ]);
+    Vite::useHotFile($pages->path('hot'));
+
+    $this->artisan('portfolio:publish', ['--worker' => true])->assertSuccessful();
+
+    expect($worker->allFiles())->toEqualCanonicalizing([
+        '_headers', 'dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html', 'lab-prints/index.html',
+    ]);
+    expect($pages->get('dashboard/index.html'))->toBe('existing page');
+    expect($worker->get('dashboard/index.html'))->toContain('id="owner-login"', 'noindex,nofollow')
+        ->not->toContain('data-pickup-log');
+    expect($worker->get('admin/pickups/index.html'))->toContain('data-pickup-log', 'Import backup');
+    expect($worker->get('lab-prints/index.html'))->toContain('Book &amp; get my code', 'href="../dashboard/"')
+        ->not->toContain('data-pickup-days');
 });

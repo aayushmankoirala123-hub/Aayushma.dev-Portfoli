@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "prints:launch": "node resources/cloudflare/launch.js",
         "test:prints": "node --test tests/Feature/PrintApi.test.js tests/Feature/PickupLog.test.js",
         "pages": "vite build --base=./ && php artisan portfolio:publish --no-interaction",
         "dev": "vite"

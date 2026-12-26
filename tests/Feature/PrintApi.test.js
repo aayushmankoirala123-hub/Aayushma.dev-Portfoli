@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import offer from '../../config/lab_prints.json' with { type: 'json' };
 import api from '../../resources/cloudflare/print-api.js';
+import { readOrders, transferOrders } from '../../resources/cloudflare/launch.js';
 
 const schema = readFileSync(new URL('../../resources/cloudflare/schema.sql', import.meta.url), 'utf8');
 const origin = 'https://portfolio.test';
@@ -17,8 +19,9 @@ function printDesk(t) {
     const db = new DatabaseSync(':memory:');
     t.after(() => db.close());
     db.exec(schema);
+    const password = crypto.randomUUID();
     const env = {
-        ADMIN_KEY: crypto.randomUUID(),
+        ADMIN_DIGEST: createHash('sha256').update(password).digest('hex'),
         DB: {
             prepare(sql) {
                 const statement = db.prepare(sql);
@@ -47,12 +50,12 @@ function printDesk(t) {
         return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie') };
     }
     async function signIn() {
-        const result = await send('login', { username: offer.owner_username, password: env.ADMIN_KEY });
+        const result = await send('login', { username: offer.owner_username, password });
         assert.equal(result.status, 200);
         assert.match(result.cookie, /Secure; HttpOnly; SameSite=Strict/);
         return result.cookie.split(';')[0];
     }
-    return { db, env, send, signIn };
+    return { db, env, send, signIn, password };
 }
 
 test('a retry returns the original ticket, and a different student cannot read it by number', async t => {
@@ -78,15 +81,15 @@ test('a retry returns the original ticket, and a different student cannot read i
 });
 
 test('only the owner can manage orders and sign-out revokes the session', async t => {
-    const { send, signIn, db, env } = printDesk(t);
+    const { send, signIn, db, password } = printDesk(t);
     const { data: { order } } = await send('book', booking());
     for (const action of ['list', 'ready', 'undo', 'cancel', 'redeem']) {
         assert.equal((await send(action, order)).status, 401);
     }
     for (const credentials of [
         { username: offer.owner_username, password: 'incorrect' },
-        { password: env.ADMIN_KEY },
-        { username: 'another-user', password: env.ADMIN_KEY },
+        { password },
+        { username: 'another-user', password },
     ]) {
         const denied = await send('login', credentials);
         assert.equal(denied.status, 401);
@@ -154,7 +157,7 @@ test('invalid or cross-site submissions and missing configuration never issue a 
     assert.equal((await send('book', 'x'.repeat(4097))).status, 413);
     assert.equal((await send('book', booking(), '', { Origin: 'https://other.test' })).status, 403);
     assert.equal((await send('book', booking(), '', { 'Content-Type': 'text/plain' })).status, 403);
-    delete env.ADMIN_KEY;
+    delete env.ADMIN_DIGEST;
     assert.equal((await send('book', booking())).status, 503);
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM print_orders').get().count, 0);
 });
@@ -165,4 +168,57 @@ test('login and booking limits are independent for classmates on the same networ
     assert.equal((await send('login')).status, 429);
     assert.equal((await send('book', booking())).status, 200);
     assert.equal((await send('login', {}, '', { 'CF-Connecting-IP': '192.0.2.1' })).status, 401);
+});
+
+test('only an owner can import a Laravel order and a second import cannot reverse a payment', async t => {
+    const { send, signIn } = printDesk(t);
+    const created = Math.floor(Date.now() / 1000) - 3600;
+    const order = {
+        code: 'ABCD1234CAFE', name: "Sam's", report: 'Physics & chemistry', copies: 2, discount: 10,
+        created, expires: created + 604800, ready: null, paid: null, price: null,
+    };
+    assert.equal((await send('import', order)).status, 401);
+    const cookie = await signIn();
+    for (const invalid of [{ code: 'wrong' }, { price: 100 }, { discount: 101 }, { expires: created - 1 }, { ready: -1 }]) {
+        assert.equal((await send('import', { ...order, ...invalid }, cookie)).status, 400);
+    }
+    assert.deepEqual((await send('import', order, cookie)).data, { added: true });
+    const list = (await send('list', {}, cookie)).data;
+    assert.equal(list.summary.active, 1);
+    assert.equal(list.orders[0].report, order.report);
+    assert.equal((await send('redeem', { id: list.orders[0].id, code: order.code, price: 120 }, cookie)).status, 200);
+    assert.deepEqual((await send('import', order, cookie)).data, { added: false });
+    assert.equal((await send('import', { ...order, report: 'Different' }, cookie)).status, 409);
+    const earlier = { ...order, code: 'FFEE00112233', price: 80, paid: created + 60, ready: created + 30 };
+    assert.deepEqual((await send('import', earlier, cookie)).data, { added: true });
+    const paid = (await send('list', { filter: 'paid' }, cookie)).data.orders;
+    assert.deepEqual(paid.map(row => row.price), [120, 80]);
+    assert.equal((await send('list', {}, cookie)).data.summary.active, 0);
+    assert.equal((await send('ticket', { requestId: order.code })).status, 400);
+});
+
+test('a Laravel transfer reaches the same queue as new student tickets and closes its owner session', async t => {
+    const { db, env, password, signIn, send } = printDesk(t);
+    db.exec(`CREATE TABLE lab_prints (id, name, report, copies, code, discount_percent, created_at, expires_at, ready_at,
+        redeemed_at, price_rupees, request_key);
+        INSERT INTO lab_prints VALUES (1, 'Sam', 'Software lab', 1, 'A1B2C3D4E5F6', 10,
+        datetime('now'), datetime('now', '+7 days'), NULL, NULL, NULL, 'local-only');`);
+    const orders = readOrders(db);
+    assert.equal(orders.length, 1);
+    assert.ok(!('request_key' in orders[0]));
+    const transport = (url, options) => api.fetch(new Request(url, options), env);
+    await assert.rejects(transferOrders(origin, 'incorrect-password', orders, transport), /401/);
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM print_orders').get().total, 0);
+    const first = await transferOrders(origin, password, orders, transport);
+    assert.deepEqual(first, { imported: 1, existing: 0, open: 1 });
+    assert.deepEqual(await transferOrders(origin, password, orders, transport), { imported: 0, existing: 1, open: 1 });
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM owner_sessions').get().total, 0);
+    const cookie = await signIn();
+    const before = await send('list', {}, cookie);
+    assert.equal(before.data.orders.length, 1);
+    const bookingResponse = await send('book', booking());
+    assert.equal(bookingResponse.status, 200);
+    const after = await send('list', {}, cookie);
+    assert.equal(after.data.orders.length, 2);
+    assert.equal(after.data.orders[0].id, bookingResponse.data.order.id);
 });

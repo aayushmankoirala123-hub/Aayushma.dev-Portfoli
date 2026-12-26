@@ -35,7 +35,7 @@ function clean(value, max) {
 async function withinLimit(env, ip, action, now, max) {
     const until = (Math.floor(now / 600) + 1) * 600;
     // Do not store raw addresses. A classroom may share a single connection.
-    const bucket = await hash([env.ADMIN_KEY, ip, action, until].join('|'));
+    const bucket = await hash([env.ADMIN_DIGEST, ip, action, until].join('|'));
     const counter = await env.DB.prepare(`
         INSERT INTO print_limits (bucket, hits, expires) VALUES (?, 1, ?)
         ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1 WHERE hits < ? RETURNING hits
@@ -48,14 +48,14 @@ async function withinLimit(env, ip, action, now, max) {
 }
 
 async function login(env, body, now) {
-    // ADMIN_KEY is a server-only, high-entropy, randomly generated password.
+    // The owner uses a randomly generated 192-bit secret. Only its digest is deployed.
     const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
     const input = typeof body.password === 'string' ? body.password : '';
-    if (!input || await hash(input) !== await hash(env.ADMIN_KEY) || username !== offer.owner_username) {
+    if (!input || await hash(input) !== env.ADMIN_DIGEST || username !== offer.owner_username) {
         return fail('Check your username and password.', 401);
     }
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
-    const tokenHash = await hash(env.ADMIN_KEY + ':' + token);
+    const tokenHash = await hash(env.ADMIN_DIGEST + ':' + token);
     await env.DB.batch([
         env.DB.prepare('DELETE FROM owner_sessions WHERE expires <= ?').bind(now),
         env.DB.prepare('INSERT INTO owner_sessions (token_hash, expires) VALUES (?, ?)').bind(tokenHash, now + 7 * day),
@@ -89,6 +89,36 @@ async function studentOrder(env, body, now, create) {
         return fail('This request already has a ticket. Refresh before booking again.', 409);
     }
     return response({ order, now });
+}
+
+// Only the signed-in owner can transfer legacy orders. Importing twice cannot roll back a payment.
+async function importOrder(env, body, now) {
+    const { code, copies, discount, created, expires, ready, paid, price } = body;
+    const name = clean(body.name, 40);
+    const report = clean(body.report, 100);
+    const validTime = value => Number.isSafeInteger(value) && value > 0 && value <= now + 300;
+    if (!name || !report || typeof code !== 'string' || !/^[A-F0-9]{12}$/.test(code)
+        || !Number.isInteger(copies) || copies < 1 || copies > 1000
+        || !Number.isInteger(discount) || discount < 0 || discount > 100
+        || !validTime(created) || !Number.isSafeInteger(expires) || expires <= created || expires > created + 365 * day
+        || (ready !== null && (!validTime(ready) || ready < created))
+        || (paid === null ? price !== null : !validTime(paid) || paid < created
+            || !Number.isInteger(price) || price < 1 || price > 100000)) {
+        return fail('Check the original order and payment details.');
+    }
+
+    // Imported orders have no web lookup token. A student cannot retrieve one with a ticket code.
+    const reference = 'laravel:' + code;
+    const inserted = await env.DB.prepare(`
+        INSERT INTO print_orders (request_key, code, name, report, copies, discount, created, expires, ready, paid, price)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(code) DO NOTHING RETURNING id
+    `).bind(reference, code, name, report, copies, discount, created, expires, ready, paid, price).first();
+    if (inserted) return response({ added: true });
+    const existing = await env.DB.prepare(`
+        SELECT id FROM print_orders WHERE request_key = ? AND code = ? AND name = ? AND report = ?
+            AND copies = ? AND discount = ? AND created = ? AND expires = ?
+    `).bind(reference, code, name, report, copies, discount, created, expires).first();
+    return existing ? response({ added: false }) : fail('An existing ticket uses this code. Nothing overwritten.', 409);
 }
 
 async function dashboard(env, body, now) {
@@ -159,7 +189,7 @@ async function dispatch(request, env) {
         request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
         return fail('Open the booking page on this site and try again.', 403);
     }
-    if (!env.DB || !env.ADMIN_KEY || env.ADMIN_KEY.length < 24) return fail('The print desk is not configured yet.', 503);
+    if (!env.DB || !/^[0-9a-f]{64}$/.test(env.ADMIN_DIGEST)) return fail('The print desk is not configured yet.', 503);
     if (Number(request.headers.get('Content-Length')) > 4096) return fail('Request too large.', 413);
     const raw = await request.text();
     if (raw.length > 4096) return fail('Request too large.', 413);
@@ -187,13 +217,14 @@ async function dispatch(request, env) {
         .find(part => part.startsWith(cookieName + '='));
     const token = cookie?.slice(cookieName.length + 1) || '';
     if (!/^[a-f0-9]{64}$/.test(token)) return fail('Sign in to open the dashboard.', 401);
-    const tokenHash = await hash(env.ADMIN_KEY + ':' + token);
+    const tokenHash = await hash(env.ADMIN_DIGEST + ':' + token);
     if (action === 'logout') {
         await env.DB.prepare('DELETE FROM owner_sessions WHERE token_hash = ?').bind(tokenHash).run();
         return response({ signedIn: false }, 200, '');
     }
     const session = await env.DB.prepare('SELECT 1 FROM owner_sessions WHERE token_hash = ? AND expires > ?').bind(tokenHash, now).first();
     if (!session) return fail('Please sign in again.', 401);
+    if (action === 'import') return importOrder(env, body, now);
     if (action === 'list') return dashboard(env, body, now);
     return manage(env, action, body, now);
 }

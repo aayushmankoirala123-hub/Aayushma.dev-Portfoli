@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 
-#[Signature('portfolio:publish')]
+#[Signature('portfolio:publish {--worker : Render the online print pages separately for Cloudflare}')]
 #[Description('Render the public portfolio into docs/ for GitHub Pages')]
 class PublishPortfolio extends Command
 {
@@ -43,6 +43,30 @@ class PublishPortfolio extends Command
         $domain = trim(File::get(base_path('CNAME')));
         $site = 'https://'.$domain.'/';
         config(['portfolio.static' => true, 'portfolio.url' => $site]);
+        if ($this->option('worker')) {
+            config(['portfolio.online_prints' => true]);
+            $output = Storage::build([
+                'driver' => 'local',
+                'root' => config('portfolio.worker_path', resource_path('cloudflare/.wrangler/site')),
+                'throw' => true,
+            ]);
+
+            foreach (['dashboard', 'admin', 'lab-prints.create'] as $name) {
+                $route = Route::getRoutes()->getByName($name);
+                request()->setRouteResolver(fn () => $route);
+                $folder = $this->folder($name);
+                $output->put($folder.'index.html', $this->relativeLinks(view(self::PAGES[$name])->render(), $folder));
+            }
+
+            $output->put('admin/pickups/index.html', $this->relativeLinks(
+                view('lab-prints.online-desk', ['local' => true])->render(), 'admin/pickups/'
+            ));
+            $output->put('_headers', File::get(base_path('docs/_headers')));
+            $this->info('Online print pages ready. The GitHub Pages build was left unchanged.');
+
+            return self::SUCCESS;
+        }
+
         $output = Storage::build([
             'driver' => 'local',
             'root' => config('portfolio.publish_path', base_path('docs')),
