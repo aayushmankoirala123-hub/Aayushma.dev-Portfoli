@@ -9,6 +9,8 @@
         "run_worker_first": ["/api/prints/v1/*"]
     },
     "routes": [
+        { "pattern": "https://aayushmankoirala.com.np/dashboard", "zone_name": "aayushmankoirala.com.np" },
+        { "pattern": "https://aayushmankoirala.com.np/dashboard/*", "zone_name": "aayushmankoirala.com.np" },
         { "pattern": "https://aayushmankoirala.com.np/admin", "zone_name": "aayushmankoirala.com.np" },
         { "pattern": "https://aayushmankoirala.com.np/admin/*", "zone_name": "aayushmankoirala.com.np" },
         { "pattern": "https://aayushmankoirala.com.np/lab-prints", "zone_name": "aayushmankoirala.com.np" },

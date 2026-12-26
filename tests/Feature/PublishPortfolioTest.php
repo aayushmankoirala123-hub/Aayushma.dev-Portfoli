@@ -33,7 +33,7 @@ test('GitHub Pages contains only public pages with working navigation and assets
         }
     }
 
-    expect($disk->get('lab-prints/index.html'))->toContain('href="../admin/"', '10% off')->not->toContain('mailto:');
+    expect($disk->get('lab-prints/index.html'))->toContain('href="../dashboard/"', '10% off')->not->toContain('mailto:');
     expect($disk->get('welcome/index.html'))->toContain('content="0; url=../"', 'rel="canonical" href="'.$site.'"');
     $home = HTMLDocument::createFromString($disk->get('index.html'));
     expect($home->querySelectorAll('a[href="./lab-prints/"]'))->toHaveCount(1);
@@ -43,9 +43,10 @@ test('GitHub Pages contains only public pages with working navigation and assets
     expect($home->querySelector('main #projects a[href="./project/"]'))->not->toBeNull();
     expect($home->querySelector('main #contact a[href="./contact/"]'))->not->toBeNull();
     $disk->assertMissing(['lab-prints/desk/index.html', '.env', 'index.php', 'schema.sql', 'print-api.js']);
-    expect($disk->get('sitemap.xml'))->not->toContain('/admin/');
+    expect($disk->get('sitemap.xml'))->not->toContain('/admin/', '/dashboard/');
     $admin = $disk->get('admin/index.html');
-    expect($admin)->toContain('noindex,nofollow', 'Owner password', 'href="../lab-prints/"')
+    expect($disk->get('dashboard/index.html'))->toBe($admin);
+    expect($admin)->toContain('noindex,nofollow', 'Username', 'Password', 'href="../lab-prints/"', 'href="../admin/pickups/"')
         ->not->toContain('ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
@@ -133,7 +134,17 @@ test('in-person publishing isolates the device log and never claims the server r
 
     $this->artisan('portfolio:publish')->assertSuccessful();
 
-    $disk->assertExists(['admin/index.html', 'admin/pickups/index.html']);
+    $disk->assertExists(['dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html']);
+    expect($disk->get('dashboard/index.html'))->toBe($disk->get('admin/index.html'));
+    foreach (['dashboard/', 'admin/', 'admin/pickups/'] as $folder) {
+        $html = $disk->get($folder.'index.html');
+        $page = HTMLDocument::createFromString($html);
+        expect($page->querySelector('#owner-login[method="dialog"] input[autocomplete="username"][required]'))->not->toBeNull();
+        expect($page->querySelector('#owner-key[autocomplete="current-password"][required]'))->not->toBeNull();
+        expect($page->querySelector('#desk-content[hidden]'))->not->toBeNull();
+        expect($html)->not->toContain('new-log', 'Create private log', 'owner.hash', 'dashboard-login.xml');
+        expect($disk->get('sitemap.xml'))->not->toContain('/'.$folder);
+    }
     expect($disk->get('admin/index.html'))->toContain('data-pickup-log', "connect-src 'none'", 'Cloud sync is off', 'noindex,nofollow')
         ->not->toContain('previous build', 'Owner password');
     expect($disk->get('admin/pickups/index.html'))->toContain('href="../../lab-prints/"');

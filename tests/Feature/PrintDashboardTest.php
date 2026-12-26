@@ -26,7 +26,7 @@ test('visitors cannot manage the queue or read receipts through the dashboard', 
 describe('owner dashboard', function (): void {
     beforeEach(function (): void {
         Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
-        $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+        $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
             ->assertRedirectToRoute('lab-prints.desk');
     });
 

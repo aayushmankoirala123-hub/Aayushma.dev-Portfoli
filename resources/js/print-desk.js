@@ -3,6 +3,7 @@ import { nepalTime, printApi as cloudApi, rupees } from './print-service.js';
 export async function setupDesk() {
     const get = id => document.getElementById(id);
     const login = get('owner-login');
+    const signIn = login.querySelector('button[type="submit"]');
     const logout = get('desk-logout');
     const content = get('desk-content');
     const rows = get('orders');
@@ -30,7 +31,7 @@ export async function setupDesk() {
     function signedIn(active) {
         get('desk-login').hidden = active;
         content.hidden = logout.hidden = !active;
-        login.querySelector('button').disabled = active;
+        signIn.disabled = active;
         if (active) return;
         revision++;
         login.reset();
@@ -39,10 +40,12 @@ export async function setupDesk() {
             entry.reset();
             get('add-booking').open = false;
             get('import-error').textContent = '';
-            const create = !log.exists();
-            get('new-log').hidden = get('confirm-key').disabled = !create;
-            get('owner-key').autocomplete = create ? 'new-password' : 'current-password';
-            login.querySelector('button span').textContent = create ? 'Create private log' : 'Unlock log';
+            try {
+                get('previous-log').hidden = get('previous-key').disabled = !log.needsMigration();
+            } catch (err) {
+                error.textContent = err.message;
+                signIn.disabled = true;
+            }
         }
         rows.replaceChildren();
         dialog.close();
@@ -132,7 +135,7 @@ export async function setupDesk() {
                 get('desk-sync').textContent = 'Refresh failed. Check your connection.';
                 // Only enable password entry after the print API confirms that it is listening.
                 if (content.hidden) {
-                    login.querySelector('button').disabled = true;
+                    signIn.disabled = true;
                     error.textContent += ' Reload to try again.';
                 }
             }
@@ -202,25 +205,21 @@ export async function setupDesk() {
 
     login.addEventListener('submit', async event => {
         event.preventDefault();
-        const button = login.querySelector('button');
-        if (button.disabled) return;
-        button.disabled = true;
+        if (signIn.disabled) return;
+        signIn.disabled = true;
         error.textContent = '';
         try {
-            const password = get('owner-key').value;
-            if (local) {
-                const create = !get('new-log').hidden;
-                if (create && password !== get('confirm-key').value) throw new Error('The passphrases do not match.');
-                await log.request('login', { password, create });
-            } else {
-                await cloudApi('login', { password });
-            }
+            const credentials = { username: get('owner-name').value, password: get('owner-key').value };
+            if (local && !get('previous-key').disabled) credentials.previousPassword = get('previous-key').value;
+            await printApi('login', credentials);
             login.reset();
             await refresh();
         } catch (err) {
             error.textContent = err.message;
+            get('owner-key').value = '';
+            if (local) get('previous-key').value = '';
         } finally {
-            button.disabled = !content.hidden;
+            signIn.disabled = !content.hidden;
         }
     });
     if (local) {

@@ -49,9 +49,10 @@ async function withinLimit(env, ip, action, now, max) {
 
 async function login(env, body, now) {
     // ADMIN_KEY is a server-only, high-entropy, randomly generated password.
+    const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
     const input = typeof body.password === 'string' ? body.password : '';
-    if (!input || await hash(input) !== await hash(env.ADMIN_KEY)) {
-        return fail('Check your owner password.', 401);
+    if (!input || await hash(input) !== await hash(env.ADMIN_KEY) || username !== offer.owner_username) {
+        return fail('Check your username and password.', 401);
     }
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
     const tokenHash = await hash(env.ADMIN_KEY + ':' + token);

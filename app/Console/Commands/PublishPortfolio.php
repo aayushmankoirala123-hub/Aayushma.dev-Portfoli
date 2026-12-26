@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Vite;
 class PublishPortfolio extends Command
 {
     /**
-     * Only public markup goes online. The dashboard is empty until the API authenticates the owner.
+     * Only public markup goes online. Pickup records always stay out of the published dashboard.
      */
     private const array PAGES = [
         'home' => 'welcome',
@@ -28,6 +28,7 @@ class PublishPortfolio extends Command
         'about' => 'About',
         'contact' => 'contact',
         'lab-prints.create' => 'lab-prints.online-booking',
+        'dashboard' => 'lab-prints.online-desk',
         'admin' => 'lab-prints.online-desk',
     ];
 
@@ -78,7 +79,7 @@ class PublishPortfolio extends Command
             $folder = $this->folder($name);
             $html = view($view)->render();
             $output->put($folder.'index.html', $this->relativeLinks($html, $folder));
-            if ($name !== 'admin') {
+            if (! in_array($name, ['admin', 'dashboard'], true)) {
                 $locations[] = '<url><loc>'.$site.$folder.'</loc></url>';
             }
         }

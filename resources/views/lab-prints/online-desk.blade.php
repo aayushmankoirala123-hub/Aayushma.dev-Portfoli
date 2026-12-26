@@ -9,22 +9,27 @@
             </div>
             <h1 class="print-title mt-5">Print dashboard<span class="text-accent">.</span></h1>
             @if ($local)
-                <p class="mt-3 text-muted">Your pickup log is private to this browser. Add tickets by hand or paste them from a message. Cloud sync is off.</p>
+                <p class="mt-3 text-muted">Sign in to manage pickups saved in this browser. Cloud sync is off.</p>
             @else
                 <p class="mt-2 text-muted">Sign in to manage bookings and payments.</p>
             @endif
             <form id="owner-login" method="dialog" class="mt-6">
-                <label class="print-label" for="owner-key">{{ $local ? 'Pickup log passphrase' : 'Owner password' }}</label>
-                <input id="owner-key" type="password" class="print-input" autocomplete="current-password" required maxlength="128">
+                <label class="print-label" for="owner-name">Username</label>
+                <input id="owner-name" type="text" class="print-input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64">
+                <div class="mt-1 flex items-center justify-between">
+                    <label class="text-sm font-bold" for="owner-key">Password</label>
+                    <button hidden type="button" class="print-link min-h-11 cursor-pointer text-sm" data-show-password aria-controls="owner-key">Show password</button>
+                </div>
+                <input id="owner-key" type="password" autocapitalize="none" spellcheck="false" class="print-input" autocomplete="current-password" required maxlength="128">
                 @if ($local)
-                    <div id="new-log" hidden>
-                        <p class="mt-2 text-sm text-muted">Choose at least 12 characters. Save your passphrase somewhere safe. It cannot be reset.</p>
-                        <label for="confirm-key" class="print-label mt-4">Repeat passphrase</label>
-                        <input id="confirm-key" type="password" class="print-input" maxlength="128" autocomplete="new-password" disabled required>
+                    <div id="previous-log" hidden>
+                        <label for="previous-key" class="print-label mt-4">Previous pickup log passphrase</label>
+                        <input id="previous-key" type="password" class="print-input" maxlength="128" autocomplete="off" disabled required>
+                        <p class="mt-2 text-sm text-muted">Enter your old passphrase once to keep the tickets already on this device.</p>
                     </div>
                     <p class="mt-3 text-sm text-muted">Use the same browser each time. Clearing its site data erases this log.</p>
                 @endif
-                <button class="print-action mt-5 w-full disabled:opacity-60" disabled><span>{{ $local ? 'Unlock log' : 'Sign in' }}</span> <x-icon name="forward" class="size-5" /></button>
+                <button type="submit" class="print-action mt-5 w-full disabled:opacity-60" disabled>Sign in <x-icon name="forward" class="size-5" /></button>
             </form>
             <noscript><p class="print-error">Enable JavaScript to open the dashboard.</p></noscript>
         </div>
@@ -40,7 +45,7 @@
             </div>
             <p id="desk-sync" class="mt-2 text-sm text-muted"></p>
             @if (! $local)
-                <a class="print-link" href="./pickups/">Open this device’s pickup log</a>
+                <a class="print-link" href="../admin/pickups/">Open this device’s pickup log</a>
             @endif
 
             <dl class="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">

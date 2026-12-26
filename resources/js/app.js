@@ -321,6 +321,23 @@ if (requestForm) {
         });
 }
 
+// Let the owner check a long password on a phone. Hide it again on submit or when leaving.
+const reveal = document.querySelector('[data-show-password]');
+if (reveal) {
+    const password = document.getElementById(reveal.getAttribute('aria-controls'));
+    const showPassword = visible => {
+        password.type = visible ? 'text' : 'password';
+        reveal.textContent = visible ? 'Hide password' : 'Show password';
+    };
+    reveal.hidden = false;
+    reveal.addEventListener('click', () => showPassword(password.type === 'password'));
+    password.form.addEventListener('submit', () => showPassword(false));
+    password.form.addEventListener('reset', () => showPassword(false));
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) showPassword(false);
+    });
+}
+
 if (document.getElementById('online-desk')) {
     import('./print-desk.js').then(({ setupDesk }) => setupDesk()).catch(() => {
         document.getElementById('desk-error').textContent = 'The dashboard could not load. Refresh the page to try again.';

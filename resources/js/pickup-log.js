@@ -1,4 +1,5 @@
 import offer from '../../config/lab_prints.json' with { type: 'json' };
+import ownerLock from './owner-lock.json' with { type: 'json' };
 
 // In-person mode keeps a separate, encrypted log in each browser.
 // The passphrase never goes to the server. Only the unlocked tab holds the key.
@@ -78,10 +79,43 @@ function change(orders, action, input, now) {
     return order;
 }
 
-export function pickupLog(storage, locks) {
+function decrypt(record, key) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(record.iv) }, key, unpack(record.data));
+}
+
+// The published file holds a random key encrypted for the owner. It contains no orders.
+// Even on a new device, both credentials must open it before we can create a local log.
+async function ownerKey({ username, password }, sealedKey, salt) {
+    const name = typeof username === 'string' ? username.trim().toLowerCase() : '';
+    const invalid = new Error('Check your username and password.');
+    if (!name || name.includes('\0') || typeof password !== 'string' || !password) throw invalid;
+    try {
+        const passwordKey = await keyFor(name + '\0' + password, unpack(sealedKey.salt));
+        const bytes = new Uint8Array(await decrypt(sealedKey, passwordKey));
+        return await keyFor(pack(bytes), salt);
+    } catch {
+        throw invalid;
+    }
+}
+
+export function pickupLog(storage, locks, sealedKey = ownerLock) {
     let key;
     let version = 0;
-    const exists = () => storage.getItem(storageName) !== null;
+    function readRecord() {
+        const stored = storage.getItem(storageName);
+        if (stored === null) return null;
+        try {
+            const record = JSON.parse(stored);
+            if (record?.salt && record.iv && record.data && (record.version === 2 || !('version' in record))) return record;
+        } catch {
+            // Never replace a damaged record with an empty one.
+        }
+        throw new Error('This pickup log could not be read. Keep your browser data intact.');
+    }
+    const needsMigration = () => {
+        const record = readRecord();
+        return Boolean(record && !record.version);
+    };
     const lock = () => { key = null; version++; };
     const locked = () => Object.assign(new Error('Unlock this browser’s pickup log.'), { status: 401 });
 
@@ -90,7 +124,7 @@ export function pickupLog(storage, locks) {
         const bytes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, secret, encoder.encode(JSON.stringify(orders)));
         if (current !== version) throw locked();
         try {
-            storage.setItem(storageName, JSON.stringify({ salt: pack(salt), iv: pack(iv), data: pack(new Uint8Array(bytes)) }));
+            storage.setItem(storageName, JSON.stringify({ version: 2, salt: pack(salt), iv: pack(iv), data: pack(new Uint8Array(bytes)) }));
         } catch {
             throw new Error('The change could not be saved. Check free space and browser storage permissions.');
         }
@@ -102,24 +136,28 @@ export function pickupLog(storage, locks) {
         if (!key && action !== 'login') throw locked();
         const current = version;
         return locks.request(storageName, async () => {
-            const record = JSON.parse(storage.getItem(storageName));
-            const salt = record ? unpack(record.salt) : random(16);
-            if (!record && (action !== 'login' || !input.create)) throw new Error('No pickup log found. Reload to set up this device.');
-            if (action === 'login' && input.password.trim().length < 12) throw new Error('Use at least 12 characters.');
-            const secret = action === 'login' ? await keyFor(input.password, salt) : key;
+            const record = readRecord();
+            const migrating = record && !record.version;
+            if (action !== 'login' && (!record || migrating)) throw locked();
+            const salt = record && !migrating ? unpack(record.salt) : random(16);
+            const secret = action === 'login' ? await ownerKey(input, sealedKey, salt) : key;
             if (version !== current || !secret) throw locked();
             let orders = [];
             if (record) {
                 try {
-                    const buffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(record.iv) }, secret, unpack(record.data));
+                    const readKey = migrating ? await keyFor(input.previousPassword, unpack(record.salt)) : secret;
+                    const buffer = await decrypt(record, readKey);
                     orders = JSON.parse(new TextDecoder().decode(buffer));
+                    if (!Array.isArray(orders)) throw new Error();
                 } catch {
-                    throw new Error('Unable to unlock this log. Check your passphrase.');
+                    throw new Error(migrating
+                        ? 'Check your previous pickup log passphrase. Your tickets are unchanged.'
+                        : 'Unable to open the saved log. Your tickets are unchanged.');
                 }
             }
             if (version !== current) throw locked();
             if (action === 'login') {
-                if (!record) await save([], salt, secret, current);
+                if (!record || migrating) await save(orders, salt, secret, current);
                 key = secret;
                 return;
             }
@@ -130,5 +168,5 @@ export function pickupLog(storage, locks) {
             return { order, now };
         });
     }
-    return { exists, request, lock };
+    return { needsMigration, request, lock };
 }

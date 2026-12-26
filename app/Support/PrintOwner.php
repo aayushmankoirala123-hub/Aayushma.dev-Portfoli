@@ -28,7 +28,7 @@ class PrintOwner
             && Storage::disk('local')->put(self::PASSWORD_FILE, Hash::make($password), 'private');
     }
 
-    public function attempt(Session $session, #[SensitiveParameter] string $password): bool
+    public function attempt(Session $session, string $username, #[SensitiveParameter] string $password): bool
     {
         $hash = Storage::disk('local')->get(self::PASSWORD_FILE);
 
@@ -37,7 +37,7 @@ class PrintOwner
         }
 
         try {
-            if (! Hash::check($password, $hash)) {
+            if (! Hash::check($password, $hash) || strtolower(trim($username)) !== config('lab_prints.owner_username')) {
                 return false;
             }
         } catch (RuntimeException) {

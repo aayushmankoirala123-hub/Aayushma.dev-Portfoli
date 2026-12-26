@@ -61,9 +61,9 @@ test('the desk stays locked and gives the same sign-in error on failure', functi
         $disk->put('lab-prints/owner.hash', $configuration === 'broken' ? 'damaged' : Hash::make('a-test-password'));
     }
 
-    $this->post(route('lab-prints.login.store'), ['password' => $password])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => $password])
         ->assertRedirectToRoute('lab-prints.login')
-        ->assertSessionHasErrors(['password' => 'Could not sign in. Check the print desk password.'])
+        ->assertSessionHasErrors(['password' => 'Could not sign in. Check your username and password.'])
         ->assertSessionMissing('_old_input.password');
 
     $this->get(route('lab-prints.desk'))->assertRedirectToRoute('lab-prints.login');
@@ -75,13 +75,27 @@ test('the desk stays locked and gives the same sign-in error on failure', functi
     'no password' => ['ready', null],
 ]);
 
+test('a valid password alone cannot unlock the dashboard', function (mixed $username): void {
+    Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
+
+    $this->post(route('lab-prints.login.store'), ['username' => $username, 'password' => 'a-test-password'])
+        ->assertSessionHasErrors(['password' => 'Could not sign in. Check your username and password.']);
+
+    $this->get(route('lab-prints.desk'))->assertRedirectToRoute('lab-prints.login');
+})->with(['missing' => [null], 'incorrect' => ['another-user'], 'malformed' => [['another-user']]]);
+
 test('signing in redirects the owner to the desk until they sign out', function (): void {
     Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
 
+    $this->get('/dashboard')->assertOk()->assertViewIs('lab-prints.login')
+        ->assertSee('autocomplete="username"', false)
+        ->assertSee('autocomplete="current-password"', false)
+        ->assertSee('noindex,nofollow');
     $this->get(route('lab-prints.login'))->assertOk()->assertViewIs('lab-prints.login');
-    $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
         ->assertRedirectToRoute('lab-prints.desk');
     $this->get(route('lab-prints.login'))->assertRedirectToRoute('lab-prints.desk');
+    $this->get(route('dashboard'))->assertRedirectToRoute('lab-prints.desk');
 
     $this->post(route('lab-prints.logout'))->assertRedirectToRoute('lab-prints.login');
     $this->get(route('lab-prints.desk'))->assertRedirectToRoute('lab-prints.login');
@@ -91,18 +105,18 @@ test('the sixth sign-in attempt from an address within a minute is rate limited'
     Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
-        $this->post(route('lab-prints.login.store'), ['password' => 'wrong-test-password'])
+        $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'wrong-test-password'])
             ->assertRedirectToRoute('lab-prints.login');
     }
 
-    $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
         ->assertTooManyRequests();
     $this->get(route('lab-prints.desk'))->assertRedirectToRoute('lab-prints.login');
 });
 
 test('changing the password signs out an existing owner session and disables the old password', function (): void {
     Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
-    $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
         ->assertRedirectToRoute('lab-prints.desk');
 
     $this->artisan('lab-prints:password')
@@ -111,8 +125,8 @@ test('changing the password signs out an existing owner session and disables the
         ->assertSuccessful();
 
     $this->get(route('lab-prints.desk'))->assertRedirectToRoute('lab-prints.login');
-    $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
         ->assertRedirectToRoute('lab-prints.login');
-    $this->post(route('lab-prints.login.store'), ['password' => 'rotated-test-password'])
+    $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'rotated-test-password'])
         ->assertRedirectToRoute('lab-prints.desk');
 });

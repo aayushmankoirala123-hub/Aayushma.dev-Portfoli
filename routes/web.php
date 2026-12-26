@@ -23,6 +23,7 @@ Route::view('/notes', 'Notes')->name('notes');
 Route::view('/about', 'About')->name('about');
 Route::view('/contact', 'contact')->name('contact');
 
+Route::get('/dashboard', [PrintLoginController::class, 'create'])->name('dashboard');
 Route::get('/admin', fn (): RedirectResponse => to_route('lab-prints.desk'))->name('admin');
 
 Route::prefix('lab-prints')->name('lab-prints.')->group(function (): void {

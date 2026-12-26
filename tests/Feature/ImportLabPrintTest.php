@@ -20,7 +20,7 @@ test('visitors cannot turn a message into a booking', function (): void {
 describe('accepting a request from the hosted site', function (): void {
     beforeEach(function (): void {
         Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
-        $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+        $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
             ->assertRedirectToRoute('lab-prints.desk');
     });
 

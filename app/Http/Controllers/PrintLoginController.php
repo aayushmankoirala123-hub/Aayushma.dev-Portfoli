@@ -20,11 +20,13 @@ class PrintLoginController extends Controller
 
     public function store(Request $request, PrintOwner $owner): RedirectResponse
     {
+        $username = $request->post('username');
         $password = $request->post('password');
 
-        if (! is_string($password) || ! $owner->attempt($request->session(), $password)) {
+        if (! is_string($username) || ! is_string($password)
+            || ! $owner->attempt($request->session(), $username, $password)) {
             return to_route('lab-prints.login')->withErrors([
-                'password' => 'Could not sign in. Check the print desk password.',
+                'password' => 'Could not sign in. Check your username and password.',
             ]);
         }
 

@@ -46,11 +46,11 @@
             <a class="py-3 hover:text-accent" href="{{ route('contact') }}">Contact Aayushman</a>
             @if (config('portfolio.static'))
                 @if (config('portfolio.online_prints'))
-                    <a class="py-3 hover:text-accent" href="{{ route('admin') }}">Owner sign in</a>
+                    <a class="py-3 hover:text-accent" href="{{ route('dashboard') }}">Owner sign in</a>
                 @else
                     <a class="py-3 hover:text-accent" href="{{ route('home') }}">Back to portfolio</a>
                 @endif
-            @elseif ($owner || request()->routeIs('lab-prints.login'))
+            @elseif ($owner || request()->routeIs('lab-prints.login', 'dashboard'))
                 <a class="py-3 hover:text-accent" href="{{ route('lab-prints.create') }}">Book a print</a>
             @else
                 <a class="py-3 hover:text-accent" href="{{ route('lab-prints.desk') }}">Owner sign in</a>

@@ -127,7 +127,7 @@ test('visitors cannot check or spend a ticket at the print desk', function (stri
 describe('owner pickup', function (): void {
     beforeEach(function (): void {
         Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
-        $this->post(route('lab-prints.login.store'), ['password' => 'a-test-password'])
+        $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
             ->assertRedirectToRoute('lab-prints.desk');
     });
 

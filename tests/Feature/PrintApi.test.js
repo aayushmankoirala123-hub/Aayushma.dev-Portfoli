@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import offer from '../../config/lab_prints.json' with { type: 'json' };
 import api from '../../resources/cloudflare/print-api.js';
 
 const schema = readFileSync(new URL('../../resources/cloudflare/schema.sql', import.meta.url), 'utf8');
@@ -46,7 +47,7 @@ function printDesk(t) {
         return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie') };
     }
     async function signIn() {
-        const result = await send('login', { password: env.ADMIN_KEY });
+        const result = await send('login', { username: offer.owner_username, password: env.ADMIN_KEY });
         assert.equal(result.status, 200);
         assert.match(result.cookie, /Secure; HttpOnly; SameSite=Strict/);
         return result.cookie.split(';')[0];
@@ -77,12 +78,20 @@ test('a retry returns the original ticket, and a different student cannot read i
 });
 
 test('only the owner can manage orders and sign-out revokes the session', async t => {
-    const { send, signIn, db } = printDesk(t);
+    const { send, signIn, db, env } = printDesk(t);
     const { data: { order } } = await send('book', booking());
     for (const action of ['list', 'ready', 'undo', 'cancel', 'redeem']) {
         assert.equal((await send(action, order)).status, 401);
     }
-    assert.equal((await send('login', { password: 'incorrect' })).status, 401);
+    for (const credentials of [
+        { username: offer.owner_username, password: 'incorrect' },
+        { password: env.ADMIN_KEY },
+        { username: 'another-user', password: env.ADMIN_KEY },
+    ]) {
+        const denied = await send('login', credentials);
+        assert.equal(denied.status, 401);
+        assert.equal(denied.cookie, null);
+    }
     const cookie = await signIn();
     assert.equal((await send('list', {}, cookie)).status, 200);
     const logout = await send('logout', {}, cookie);

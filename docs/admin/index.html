@@ -27,7 +27,7 @@
             : matchMedia('(prefers-color-scheme: dark)').matches);
     </script>
 
-    <link rel="preload" as="style" href="../build/assets/app-DK2WQEaE.css" /><link rel="modulepreload" as="script" href="../build/assets/app-DSU0r802.js" /><link rel="stylesheet" href="../build/assets/app-DK2WQEaE.css" /><script type="module" src="../build/assets/app-DSU0r802.js"></script></head>
+    <link rel="preload" as="style" href="../build/assets/app-DK2WQEaE.css" /><link rel="modulepreload" as="script" href="../build/assets/app-C_DSLdvq.js" /><link rel="stylesheet" href="../build/assets/app-DK2WQEaE.css" /><script type="module" src="../build/assets/app-C_DSLdvq.js"></script></head>
 <body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
         Skip to content
@@ -68,17 +68,22 @@
 </svg>
             </div>
             <h1 class="print-title mt-5">Print dashboard<span class="text-accent">.</span></h1>
-                            <p class="mt-3 text-muted">Your pickup log is private to this browser. Add tickets by hand or paste them from a message. Cloud sync is off.</p>
+                            <p class="mt-3 text-muted">Sign in to manage pickups saved in this browser. Cloud sync is off.</p>
                         <form id="owner-login" method="dialog" class="mt-6">
-                <label class="print-label" for="owner-key">Pickup log passphrase</label>
-                <input id="owner-key" type="password" class="print-input" autocomplete="current-password" required maxlength="128">
-                                    <div id="new-log" hidden>
-                        <p class="mt-2 text-sm text-muted">Choose at least 12 characters. Save your passphrase somewhere safe. It cannot be reset.</p>
-                        <label for="confirm-key" class="print-label mt-4">Repeat passphrase</label>
-                        <input id="confirm-key" type="password" class="print-input" maxlength="128" autocomplete="new-password" disabled required>
+                <label class="print-label" for="owner-name">Username</label>
+                <input id="owner-name" type="text" class="print-input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64">
+                <div class="mt-1 flex items-center justify-between">
+                    <label class="text-sm font-bold" for="owner-key">Password</label>
+                    <button hidden type="button" class="print-link min-h-11 cursor-pointer text-sm" data-show-password aria-controls="owner-key">Show password</button>
+                </div>
+                <input id="owner-key" type="password" autocapitalize="none" spellcheck="false" class="print-input" autocomplete="current-password" required maxlength="128">
+                                    <div id="previous-log" hidden>
+                        <label for="previous-key" class="print-label mt-4">Previous pickup log passphrase</label>
+                        <input id="previous-key" type="password" class="print-input" maxlength="128" autocomplete="off" disabled required>
+                        <p class="mt-2 text-sm text-muted">Enter your old passphrase once to keep the tickets already on this device.</p>
                     </div>
                     <p class="mt-3 text-sm text-muted">Use the same browser each time. Clearing its site data erases this log.</p>
-                                <button class="print-action mt-5 w-full disabled:opacity-60" disabled><span>Unlock log</span> <svg aria-hidden="true" class="shrink-0 size-5">
+                                <button type="submit" class="print-action mt-5 w-full disabled:opacity-60" disabled>Sign in <svg aria-hidden="true" class="shrink-0 size-5">
     <use href="#icon-forward"></use>
 </svg>
 </button>
