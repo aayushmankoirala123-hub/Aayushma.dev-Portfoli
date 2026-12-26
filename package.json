@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "test:prints": "node --test tests/Feature/PrintApi.test.js",
         "pages": "vite build --base=./ && php artisan portfolio:publish --no-interaction",
         "dev": "vite"
     },

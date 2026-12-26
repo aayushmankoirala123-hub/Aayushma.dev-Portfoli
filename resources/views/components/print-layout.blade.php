@@ -45,7 +45,11 @@
         <footer class="site-container flex min-h-19 flex-wrap items-center justify-between gap-x-4 border-t border-rule text-sm font-semibold text-muted print:hidden">
             <a class="py-3 hover:text-accent" href="{{ route('contact') }}">Contact Aayushman</a>
             @if (config('portfolio.static'))
-                <a class="py-3 hover:text-accent" href="{{ route('home') }}">Back to portfolio</a>
+                @if (config('portfolio.online_prints'))
+                    <a class="py-3 hover:text-accent" href="{{ route('admin') }}">Owner sign in</a>
+                @else
+                    <a class="py-3 hover:text-accent" href="{{ route('home') }}">Back to portfolio</a>
+                @endif
             @elseif ($owner || request()->routeIs('lab-prints.login'))
                 <a class="py-3 hover:text-accent" href="{{ route('lab-prints.create') }}">Book a print</a>
             @else

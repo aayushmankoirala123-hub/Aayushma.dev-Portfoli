@@ -25,10 +25,10 @@
                 <p class="mt-3 leading-relaxed text-pretty text-muted lg:text-lg">I needed a way to track which lab reports my classmates wanted and how many copies to print. I built a Laravel app that issues a ticket for {{ config('lab_prints.discount_percent') }}% off at pickup.</p>
                 <p class="mt-3 leading-relaxed text-pretty text-muted">The private dashboard lets me mark orders ready, validate each ticket and apply the discount once.</p>
                 @if (config('portfolio.static'))
-                    <p class="mt-3 text-sm font-semibold text-muted">Show me your ticket in class or email the details ahead of time.</p>
+                    <p class="mt-3 text-sm font-semibold text-muted">Save your ticket as an image and show it to me in class.</p>
                 @endif
                 <ul aria-label="Lab print technologies" class="mt-5 flex flex-wrap gap-2">
-                    @foreach (['Laravel', 'Blade', 'SQLite'] as $tool)
+                    @foreach (['Laravel', 'Blade', 'SQLite', 'Cloudflare Workers', 'D1'] as $tool)
                         <li class="rounded-lg border border-rule bg-card px-3 py-1.5 text-sm font-semibold">{{ $tool }}</li>
                     @endforeach
                 </ul>

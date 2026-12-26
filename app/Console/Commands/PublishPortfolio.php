@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Certificates;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -15,15 +16,17 @@ use Illuminate\Support\Facades\Vite;
 class PublishPortfolio extends Command
 {
     /**
-     * Only these views can go online. Tickets, accounts and the database stay private.
+     * Only public markup goes online. The dashboard is empty until the API authenticates the owner.
      */
     private const array PAGES = [
         'home' => 'welcome',
         'project' => 'Project',
         'skills' => 'Skills',
+        'certificates' => 'Certificates',
         'about' => 'About',
         'contact' => 'contact',
-        'lab-prints.create' => 'lab-prints.email',
+        'lab-prints.create' => 'lab-prints.online-booking',
+        'admin' => 'lab-prints.online-desk',
     ];
 
     public function handle(): int
@@ -58,14 +61,26 @@ class PublishPortfolio extends Command
             $output->put($file, File::get(public_path($file)));
         }
 
+        foreach (Certificates::photos() as $photo) {
+            $output->put('certificates/photos/'.$photo['filename'], File::get($photo['path']));
+        }
+
         $locations = [];
         foreach (self::PAGES as $name => $view) {
+            if ($name === 'admin' && ! config('portfolio.online_prints')) {
+                $output->delete('admin/index.html');
+
+                continue;
+            }
+
             $route = Route::getRoutes()->getByName($name);
             request()->setRouteResolver(fn () => $route);
             $folder = $this->folder($name);
             $html = view($view)->render();
             $output->put($folder.'index.html', $this->relativeLinks($html, $folder));
-            $locations[] = '<url><loc>'.$site.$folder.'</loc></url>';
+            if ($name !== 'admin') {
+                $locations[] = '<url><loc>'.$site.$folder.'</loc></url>';
+            }
         }
 
         $output->put('sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"

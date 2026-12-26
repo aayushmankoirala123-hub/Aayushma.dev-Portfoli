@@ -2,7 +2,7 @@
 <article id="pickup-ticket" data-kind="{{ $paid ? 'receipt' : 'ticket' }}" class="overflow-hidden rounded-3xl border border-rule bg-card shadow-print">
     <div class="flex flex-wrap items-center justify-between gap-2 bg-wash px-5 py-5 sm:px-8">
         <h2 class="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-            <x-icon name="ticket" class="size-6 -rotate-12 text-accent" /> {{ $title }}
+            <x-icon name="ticket" class="size-6 -rotate-12 text-accent" /> <span data-ticket-title>{{ $title }}</span>
         </h2>
         <span data-discount class="-rotate-3 rounded-lg bg-marker px-3 py-1 font-bold text-[#151a27]">{{ $discount }}% off</span>
     </div>
@@ -21,9 +21,11 @@
                 <dd data-report class="mt-1 font-bold wrap-anywhere">{{ $ticket?->report }}</dd>
             </div>
         </dl>
-        @if ($paid)
-            <div data-payment class="mt-4">
-                <x-print-totals :totals="$ticket->totals($ticket->price_rupees)" :discount="$ticket->discount_percent" :paid="true" />
+        @if ($paid || config('portfolio.static'))
+            <div data-payment class="mt-4" @if (! $paid) hidden @endif>
+                <x-print-totals
+                    :totals="$paid ? $ticket->totals($ticket->price_rupees) : ['original' => '', 'savings' => '', 'due' => '']"
+                    :discount="$discount" :paid="true" />
             </div>
         @endif
     </div>

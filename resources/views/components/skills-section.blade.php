@@ -46,6 +46,11 @@
             <a href="{{ route($home ? 'skills' : 'project') }}" class="print-link mt-2">
                 {{ $home ? 'View skills page' : 'See my projects' }} <x-icon name="forward" class="size-4" />
             </a>
+            <a href="{{ route('certificates') }}"
+                class="group mt-4 flex w-fit min-w-60 items-center justify-between gap-7 rounded-3xl border border-rule bg-card p-4 pr-5 transition-colors hover:border-[#c79cff]">
+                <x-certificate-count />
+                <x-icon name="forward" class="size-5 text-muted group-hover:text-[#9810fa] motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+            </a>
         </div>
 
         <dl class="divide-y divide-rule rounded-3xl border border-rule bg-card p-5 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">

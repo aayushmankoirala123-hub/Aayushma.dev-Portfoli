@@ -52,7 +52,7 @@ export async function prepareTicketImage(ticket) {
     context.font = font(22);
     const names = wrapText(context, read('[data-name]'), 340);
     const reports = wrapText(context, read('[data-report]'), 428);
-    const payment = ticket.querySelectorAll('[data-payment] dl > div');
+    const payment = ticket.querySelectorAll('[data-payment]:not([hidden]) dl > div');
 
     // The image mirrors the ticket, including payment details only for a real receipt.
     const divider = 254 + (names.length + reports.length) * 30 + payment.length * 44;

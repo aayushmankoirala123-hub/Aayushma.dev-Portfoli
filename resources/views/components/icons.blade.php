@@ -1,5 +1,9 @@
 {{-- Reusable vector icons. Each <use> above points to one of these IDs. --}}
 <svg aria-hidden="true" width="0" height="0" class="absolute" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-certificate" viewBox="0 0 32 40" fill="currentColor">
+        <path d="M4 26q3 3 6 3l5 2-4 8q-.8 1-2-.3l-2.7-4-5 .8q-1.3 0-.8-1.6zm24 0q-3 3-6 3l-5 2 4 8q.8 1 2-.3l2.7-4 5 .8q1.3 0 .8-1.6z"/>
+        <path fill-rule="evenodd" d="M13 .9q3-1.8 6 0l1.6 1q4.7-.3 6 4 4 1.4 3.1 5.6 3 3.2 0 6.5.8 4.6-3.6 5.9-1.7 4.1-6.1 3.1-4 3.6-8 0-4.4 1-6.1-3.1Q1.5 22.6 2.3 18q-3-3.3 0-6.5-.9-4.2 3.1-5.6 1.3-4.3 6-4zM16 8a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z"/>
+    </symbol>
     <symbol id="icon-php" viewBox="0 0 32 32">
         <ellipse cx="16" cy="16" rx="16" ry="10" fill="#777bb3"/>
         <text x="15.5" y="20" fill="white" font-size="13" font-style="italic" font-weight="800" text-anchor="middle">php</text>

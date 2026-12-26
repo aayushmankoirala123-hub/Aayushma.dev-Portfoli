@@ -5,8 +5,8 @@
     <button type="button" class="print-link cursor-pointer" data-print-ticket>
         <x-icon name="printer" class="size-5" /> Print / Save PDF
     </button>
-    @if ($ticket && $status === 'Active')
-        <button type="button" class="print-link cursor-pointer" data-copy="{{ $ticket->displayCode() }}" data-copied="Ticket code copied.">
+    @if (config('portfolio.static') || ($ticket && $status === 'Active'))
+        <button type="button" class="print-link cursor-pointer" data-copy="{{ $ticket?->displayCode() }}" data-copied="Ticket code copied.">
             <x-icon name="copy" class="size-4" /> Copy code
         </button>
         <span id="copy-status" class="w-full text-sm text-muted empty:hidden" role="status"></span>

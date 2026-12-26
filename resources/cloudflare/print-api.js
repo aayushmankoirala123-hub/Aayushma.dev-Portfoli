@@ -1,0 +1,209 @@
+import offer from '../../config/lab_prints.json' with { type: 'json' };
+
+// Keep the owner's session cookie on the print API, away from ordinary portfolio requests.
+const base = '/api/prints/v1/';
+const cookieName = '__Secure-printDesk';
+const day = 86400;
+const encoder = new TextEncoder();
+const orderColumns = 'id, name, report, copies, discount, created, expires, ready, paid, price, cancelled';
+
+function response(data, status = 200, cookie) {
+    const headers = {
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+    };
+    if (cookie !== undefined) {
+        headers['Set-Cookie'] = cookieName + '=' + cookie + '; Secure; HttpOnly; SameSite=Strict; Path=' + base + '; Max-Age=' + (cookie ? 7 * day : 0);
+    }
+    return Response.json(data, { status, headers });
+}
+
+const fail = (error, status = 400) => response({ error }, status);
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+
+async function hash(value) {
+    return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))));
+}
+
+function clean(value, max) {
+    if (typeof value !== 'string') return null;
+    const text = value.trim().replace(/\s+/gu, ' ');
+    return text && text.length <= max && !/[\x00-\x1f\x7f]/u.test(text) ? text : null;
+}
+
+async function withinLimit(env, ip, action, now, max) {
+    const until = (Math.floor(now / 600) + 1) * 600;
+    // Do not store raw addresses. A classroom may share a single connection.
+    const bucket = await hash([env.ADMIN_KEY, ip, action, until].join('|'));
+    const counter = await env.DB.prepare(`
+        INSERT INTO print_limits (bucket, hits, expires) VALUES (?, 1, ?)
+        ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1 WHERE hits < ? RETURNING hits
+    `).bind(bucket, until, max).first();
+    if (!counter) return false;
+    if (counter.hits === 1) {
+        await env.DB.prepare('DELETE FROM print_limits WHERE expires <= ?').bind(now).run();
+    }
+    return true;
+}
+
+async function login(env, body, now) {
+    // ADMIN_KEY is a server-only, high-entropy, randomly generated password.
+    const input = typeof body.password === 'string' ? body.password : '';
+    if (!input || await hash(input) !== await hash(env.ADMIN_KEY)) {
+        return fail('Check your owner password.', 401);
+    }
+    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const tokenHash = await hash(env.ADMIN_KEY + ':' + token);
+    await env.DB.batch([
+        env.DB.prepare('DELETE FROM owner_sessions WHERE expires <= ?').bind(now),
+        env.DB.prepare('INSERT INTO owner_sessions (token_hash, expires) VALUES (?, ?)').bind(tokenHash, now + 7 * day),
+    ]);
+    return response({ signedIn: true }, 200, token);
+}
+
+async function studentOrder(env, body, now, create) {
+    const key = body.requestId;
+    if (typeof key !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(key)) {
+        return fail('The request reference is missing. Reload and try again.');
+    }
+    const requestKey = await hash(key);
+    const name = clean(body.name, 40);
+    const report = clean(body.report, 100);
+    if (create) {
+        if (!name || !report || !Number.isInteger(body.copies) || body.copies < 1 || body.copies > offer.max_copies) {
+            return fail('Enter a name, a report title and 1 to ' + offer.max_copies + ' copies.');
+        }
+        const code = hex(crypto.getRandomValues(new Uint8Array(6))).toUpperCase();
+        // The unique request key makes a retry safe after a lost response.
+        await env.DB.prepare(`
+            INSERT INTO print_orders (request_key, code, name, report, copies, discount, created, expires)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(request_key) DO NOTHING
+        `).bind(requestKey, code, name, report, body.copies, offer.discount_percent, now, now + offer.valid_days * day).run();
+    }
+    const order = await env.DB.prepare('SELECT code, ' + orderColumns + ' FROM print_orders WHERE request_key = ?')
+        .bind(requestKey).first();
+    if (!order) return fail('No booking was found for this reference.', 404);
+    if (create && (order.name !== name || order.report !== report || order.copies !== body.copies)) {
+        return fail('This request already has a ticket. Refresh before booking again.', 409);
+    }
+    return response({ order, now });
+}
+
+async function dashboard(env, body, now) {
+    const filters = {
+        active: 'paid IS NULL AND cancelled IS NULL AND expires > ? AND ready IS NULL',
+        ready: 'paid IS NULL AND cancelled IS NULL AND expires > ? AND ready IS NOT NULL',
+        paid: 'paid IS NOT NULL AND paid <= ?',
+        expired: 'paid IS NULL AND cancelled IS NULL AND expires <= ?',
+        cancelled: 'cancelled IS NOT NULL AND cancelled <= ?',
+    };
+    const filter = typeof body.filter === 'string' && Object.hasOwn(filters, body.filter) ? body.filter : 'active';
+    const offset = Number.isInteger(body.page) && body.page >= 0 && body.page < 10000 ? body.page * 20 : 0;
+    const term = clean(body.search, 100) || '';
+    const search = term ? ' AND (instr(lower(name), lower(?)) > 0 OR instr(lower(report), lower(?)) > 0 OR code = ?)' : '';
+    const values = term ? [term, term, term.replace(/[- ]/g, '').toUpperCase()] : [];
+    const sort = { ready: 'ready', paid: 'paid', expired: 'expires', cancelled: 'cancelled', active: 'id' }[filter];
+    // Each placeholder receives a bound value. The filter and sort are from our allowlist.
+    const orders = env.DB.prepare('SELECT ' + orderColumns + ' FROM print_orders WHERE ' + filters[filter] + search +
+        ' ORDER BY ' + sort + ' DESC, id DESC LIMIT 21 OFFSET ?').bind(now, ...values, offset);
+    const nepalOffset = 20700;
+    const today = Math.floor((now + nepalOffset) / day) * day - nepalOffset;
+    const [rows, queue, cash] = await env.DB.batch([
+        orders,
+        env.DB.prepare(`SELECT COUNT(*) AS active, COUNT(ready) AS ready,
+            COALESCE(SUM(CASE WHEN ready IS NULL THEN copies ELSE 0 END), 0) AS copies
+            FROM print_orders WHERE paid IS NULL AND cancelled IS NULL AND expires > ?`).bind(now),
+        env.DB.prepare('SELECT COUNT(*) AS paid, COALESCE(SUM(price * (100 - discount)), 0) AS paisa FROM print_orders WHERE paid >= ?').bind(today),
+    ]);
+    return response({
+        orders: rows.results.slice(0, 20), more: rows.results.length > 20, now,
+        summary: { ...queue.results[0], ...cash.results[0] },
+    });
+}
+
+async function manage(env, action, body, now) {
+    if (!Number.isSafeInteger(body.id) || body.id < 1) return fail('Select a booking.');
+    const changes = { ready: 'ready = ?', undo: 'ready = NULL', cancel: 'cancelled = ?', redeem: 'paid = ?, price = ?' };
+    if (!Object.hasOwn(changes, action)) return fail('Unknown action.', 404);
+    const args = action === 'undo' ? [] : [now];
+    let guard = '';
+    if (action === 'redeem') {
+        const code = typeof body.code === 'string' ? body.code.replace(/[- ]/g, '').toUpperCase() : '';
+        if (!/^[0-9A-F]{12}$/.test(code)) return fail('Enter the full code from the student’s ticket.');
+        if (!Number.isInteger(body.price) || body.price < 1 || body.price > 100000) return fail('Enter a price between Rs. 1 and 100,000.');
+        args.push(body.price);
+        guard = ' AND code = ?';
+    } else if (action === 'ready') {
+        guard = ' AND ready IS NULL';
+    } else if (action === 'undo') {
+        guard = ' AND ready IS NOT NULL';
+    }
+    args.push(body.id, now);
+    if (action === 'redeem') args.push(body.code.replace(/[- ]/g, '').toUpperCase());
+
+    // Only one phone can redeem a code, even if two payment taps arrive at once.
+    const updated = await env.DB.prepare('UPDATE print_orders SET ' + changes[action] +
+        ' WHERE id = ? AND expires > ? AND paid IS NULL AND cancelled IS NULL' + guard + ' RETURNING ' + orderColumns)
+        .bind(...args).first();
+    if (!updated) return fail('The code does not match or the booking has already changed. Refresh and check the ticket.', 409);
+    return response({ order: updated, now });
+}
+
+async function dispatch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith(base)) return fail('Not found.', 404);
+    if (request.method !== 'POST') return fail('POST required.', 405);
+    if (request.headers.get('Origin') !== url.origin ||
+        request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
+        return fail('Open the booking page on this site and try again.', 403);
+    }
+    if (!env.DB || !env.ADMIN_KEY || env.ADMIN_KEY.length < 24) return fail('The print desk is not configured yet.', 503);
+    if (Number(request.headers.get('Content-Length')) > 4096) return fail('Request too large.', 413);
+    const raw = await request.text();
+    if (raw.length > 4096) return fail('Request too large.', 413);
+    let body;
+    try {
+        body = JSON.parse(raw);
+    } catch {
+        return fail('Invalid request.');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return fail('Invalid request.');
+
+    const now = Math.floor(Date.now() / 1000);
+    const action = url.pathname.slice(base.length);
+    if (action === 'login' || action === 'book') {
+        const ip = request.headers.get('CF-Connecting-IP') || 'local';
+        if (!await withinLimit(env, ip, action, now, action === 'login' ? 8 : 60)) {
+            return fail('Too many attempts. Try again in ten minutes.', 429);
+        }
+        if (action === 'login') return login(env, body, now);
+        return studentOrder(env, body, now, true);
+    }
+    if (action === 'ticket') return studentOrder(env, body, now, false);
+
+    const cookie = (request.headers.get('Cookie') || '').split(';').map(part => part.trim())
+        .find(part => part.startsWith(cookieName + '='));
+    const token = cookie?.slice(cookieName.length + 1) || '';
+    if (!/^[a-f0-9]{64}$/.test(token)) return fail('Sign in to open the dashboard.', 401);
+    const tokenHash = await hash(env.ADMIN_KEY + ':' + token);
+    if (action === 'logout') {
+        await env.DB.prepare('DELETE FROM owner_sessions WHERE token_hash = ?').bind(tokenHash).run();
+        return response({ signedIn: false }, 200, '');
+    }
+    const session = await env.DB.prepare('SELECT 1 FROM owner_sessions WHERE token_hash = ? AND expires > ?').bind(tokenHash, now).first();
+    if (!session) return fail('Please sign in again.', 401);
+    if (action === 'list') return dashboard(env, body, now);
+    return manage(env, action, body, now);
+}
+
+export default {
+    async fetch(request, env) {
+        try {
+            return await dispatch(request, env);
+        } catch {
+            // Never include a database error, credentials or a student's details in a response.
+            return fail('The print service is unavailable. Please try again shortly.', 503);
+        }
+    },
+};

@@ -36,7 +36,7 @@ function setupTheme() {
 function setupNavigation() {
     const button = document.getElementById('menu-toggle');
     const nav = document.getElementById('navigation');
-    const desktop = matchMedia('(min-width: 48rem)');
+    const desktop = matchMedia('(min-width: 64rem)');
     const isOpen = () => nav.dataset.open === 'true';
 
     function toggle(open) {
@@ -294,15 +294,13 @@ setupTheme();
 setupClipboard();
 document.querySelector('[data-print-ticket]')?.addEventListener('click', () => window.print());
 
-// The static site fills the ticket only after the student reviews the form.
+// A public ticket appears only once the online print queue confirms it.
 const ticket = document.getElementById('pickup-ticket');
-const requestForm = document.getElementById('print-request');
+const requestForm = document.getElementById('booking-form');
 if (requestForm) {
     import('./print-request.js').then(({ setupPrintRequest }) => setupPrintRequest(requestForm, ticket))
         .catch(() => {
-            // Keep email available if a cached page points to a missing module.
-            requestForm.hidden = true;
-            document.getElementById('request-fallback').hidden = false;
+            document.getElementById('booking-error').textContent = 'Booking could not load. Refresh the page to try again.';
         });
 } else if (ticket) {
     import('./ticket-image.js').then(({ prepareTicketImage }) => prepareTicketImage(ticket))
@@ -311,6 +309,12 @@ if (requestForm) {
             help.textContent = 'Image unavailable. Use Print / Save PDF or take a screenshot.';
             help.hidden = false;
         });
+}
+
+if (document.getElementById('online-desk')) {
+    import('./print-desk.js').then(({ setupDesk }) => setupDesk()).catch(() => {
+        document.getElementById('desk-error').textContent = 'The dashboard could not load. Refresh the page to try again.';
+    });
 }
 
 // The same Vite bundle runs on each page. Start only the components present here.

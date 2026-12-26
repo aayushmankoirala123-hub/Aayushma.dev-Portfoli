@@ -1,8 +1,4 @@
 <?php
 
-return [
-    // Changes apply to new tickets only. Existing tickets keep the original deal.
-    'discount_percent' => 10,
-    'valid_days' => 7,
-    'max_copies' => 10,
-];
+// Edit lab_prints.json for both Laravel and the online print desk. Existing tickets keep their original deal.
+return json_decode(file_get_contents(__DIR__.'/lab_prints.json'), true, flags: JSON_THROW_ON_ERROR);

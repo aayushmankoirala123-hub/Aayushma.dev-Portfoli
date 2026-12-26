@@ -1,0 +1,11 @@
+/admin/*
+    X-Frame-Options: DENY
+    X-Content-Type-Options: nosniff
+    Referrer-Policy: same-origin
+    Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; object-src 'none'
+    Cache-Control: no-store
+
+/lab-prints/*
+    X-Frame-Options: DENY
+    X-Content-Type-Options: nosniff
+    Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; object-src 'none'

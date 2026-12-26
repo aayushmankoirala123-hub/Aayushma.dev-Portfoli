@@ -6,13 +6,13 @@ use Illuminate\Support\Facades\Vite;
 
 test('GitHub Pages contains only public pages with working navigation and assets', function (): void {
     $disk = Storage::fake('pages');
-    config(['portfolio.publish_path' => $disk->path('')]);
+    config(['portfolio.publish_path' => $disk->path(''), 'portfolio.online_prints' => true]);
     Vite::useHotFile($disk->path('hot'));
 
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $site = 'https://'.trim(file_get_contents(base_path('CNAME'))).'/';
-    $folders = ['', 'project/', 'skills/', 'about/', 'contact/', 'lab-prints/'];
+    $folders = ['', 'project/', 'skills/', 'certificates/', 'about/', 'contact/', 'lab-prints/'];
     $disk->assertExists(['CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'share.png']);
     foreach ($folders as $folder) {
         $html = $disk->get($folder.'index.html');
@@ -28,26 +28,58 @@ test('GitHub Pages contains only public pages with working navigation and assets
                 continue;
             }
 
-            $target = $folder.$url.(str_ends_with($url, '/') ? 'index.html' : '');
+            $target = $folder.rawurldecode($url).(str_ends_with($url, '/') ? 'index.html' : '');
             expect($disk->path($target))->toBeFile();
         }
     }
 
-    expect($disk->get('lab-prints/index.html'))->toContain('mailto:'.config('portfolio.email').'?subject=', '10% off');
+    expect($disk->get('lab-prints/index.html'))->toContain('href="../admin/"', '10% off')->not->toContain('mailto:');
     expect($disk->get('welcome/index.html'))->toContain('content="0; url=../"', 'rel="canonical" href="'.$site.'"');
     $home = HTMLDocument::createFromString($disk->get('index.html'));
     expect($home->querySelectorAll('a[href="./lab-prints/"]'))->toHaveCount(1);
     expect($home->querySelector('header a[href="./lab-prints/"]'))->not->toBeNull();
     expect($home->querySelector('main #skills a[href="./skills/"]'))->not->toBeNull();
+    expect($home->querySelector('main a[href="./certificates/"] [data-certificate-count]'))->not->toBeNull();
     expect($home->querySelector('main #projects a[href="./project/"]'))->not->toBeNull();
     expect($home->querySelector('main #contact a[href="./contact/"]'))->not->toBeNull();
-    $disk->assertMissing(['admin/index.html', 'lab-prints/desk/index.html', '.env', 'index.php']);
+    $disk->assertMissing(['lab-prints/desk/index.html', '.env', 'index.php', 'schema.sql', 'print-api.js']);
+    expect($disk->get('sitemap.xml'))->not->toContain('/admin/');
+    $admin = $disk->get('admin/index.html');
+    expect($admin)->toContain('noindex,nofollow', 'Owner password', 'href="../lab-prints/"')
+        ->not->toContain('ADMIN_KEY', 'localhost', '_token', 'owner.hash');
+    $dashboard = HTMLDocument::createFromString($admin);
+    expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
+    expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
+    expect($dashboard->querySelector('input[type="password"]')?->hasAttribute('value'))->toBeFalse();
 });
 
-test('the static form creates a local request using the configured offer without exposing a session or owner actions', function (): void {
+test('published certificate links encode special characters and keep the original photo filename', function (): void {
+    $pages = Storage::fake('pages');
+    $photos = Storage::fake('certificates');
+    config(['portfolio.publish_path' => $pages->path(''), 'portfolio.certificate_path' => $photos->path('')]);
+    Vite::useHotFile($pages->path('hot'));
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+    $photos->put('Git & GitHub.png', $png);
+    $photos->put('Wrong.jpg', $png);
+    $photos->put('Notes.txt', 'Private notes');
+
+    $this->artisan('portfolio:publish')->assertSuccessful();
+
+    expect($pages->get('certificates/photos/Git & GitHub.png'))->toBe($png);
+    $pages->assertMissing(['certificates/photos/Wrong.jpg', 'certificates/photos/Notes.txt']);
+    $page = HTMLDocument::createFromString($pages->get('certificates/index.html'));
+    $link = $page->querySelector('main a[href$="photos/Git%20%26%20GitHub.png"]');
+    expect($link)->not->toBeNull();
+    expect($link->querySelector('img')?->getAttribute('src'))->toBe($link->getAttribute('href'));
+    $skills = HTMLDocument::createFromString($pages->get('skills/index.html'));
+    expect($skills->querySelector('main a[href="../certificates/"] [data-certificate-count]')?->textContent)->toContain('1');
+});
+
+test('the hosted form waits for a server ticket without exposing a session or asking for email', function (): void {
     $disk = Storage::fake('pages');
     config([
         'portfolio.publish_path' => $disk->path(''),
+        'portfolio.online_prints' => true,
         'lab_prints.discount_percent' => 15,
         'lab_prints.valid_days' => 3,
         'lab_prints.max_copies' => 4,
@@ -57,16 +89,32 @@ test('the static form creates a local request using the configured offer without
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $html = $disk->get('lab-prints/index.html');
-    expect($html)->toContain('15% off', '3 days after confirmation', 'Save as image', 'Print / Save PDF', 'Copy request')
-        ->not->toContain('Owner sign in', 'request_id', '_token', '/desk');
+    expect($html)->toContain('15% off', 'Valid for 3 days', 'Save as image', 'Copy code', 'Print / Save PDF', 'Check status', 'Book &amp; get my code')
+        ->not->toContain('mailto:', 'request_id', '_token', '/desk', 'Copy request');
     $page = HTMLDocument::createFromString($html);
-    expect($page->querySelector('form[method="dialog"][hidden]'))->not->toBeNull();
+    expect($page->querySelector('form[method="dialog"] button[disabled]'))->not->toBeNull();
     expect($page->querySelector('form[action]'))->toBeNull();
     expect($page->querySelectorAll('form select[name="copies"] option'))->toHaveCount(4);
     expect($page->querySelector('form [name="name"][required]')?->getAttribute('maxlength'))->toBe('40');
     expect($page->querySelector('form [name="report"][required]')?->getAttribute('maxlength'))->toBe('100');
-    expect($page->querySelector('#request-email')?->getAttribute('data-email'))->toBe(config('portfolio.email'));
+    expect($page->querySelector('#online-ticket[hidden]'))->not->toBeNull();
+    expect($page->querySelector('[data-payment][hidden]'))->not->toBeNull();
+    expect($page->querySelector('[data-pickup-days]'))->toBeNull();
     expect($page->querySelector('#ticket-code')?->textContent)->toBe('');
+});
+
+test('in-person publishing never claims the server received an order or collects a password', function (): void {
+    $disk = Storage::fake('pages');
+    config(['portfolio.publish_path' => $disk->path(''), 'portfolio.online_prints' => false]);
+    Vite::useHotFile($disk->path('hot'));
+    $disk->put('admin/index.html', 'previous build');
+
+    $this->artisan('portfolio:publish')->assertSuccessful();
+
+    $disk->assertMissing('admin/index.html');
+    expect($disk->get('lab-prints/index.html'))
+        ->toContain('data-pickup-days="7"', 'data-offer="10"', 'This ticket stays on your device', 'Create my ticket')
+        ->not->toContain('mailto:', 'Owner sign in', 'Check status', 'Book &amp; get my code');
 });
 
 test('publishing stops before copying a local Vite development URL', function (): void {

@@ -1,0 +1,25 @@
+{
+    "name": "aayushman-print-desk",
+    "main": "print-api.js",
+    "compatibility_date": "2026-01-01",
+    "workers_dev": false,
+    "preview_urls": false,
+    "assets": {
+        "directory": "../../docs",
+        "run_worker_first": ["/api/prints/v1/*"]
+    },
+    "routes": [
+        { "pattern": "https://aayushmankoirala.com.np/admin", "zone_name": "aayushmankoirala.com.np" },
+        { "pattern": "https://aayushmankoirala.com.np/admin/*", "zone_name": "aayushmankoirala.com.np" },
+        { "pattern": "https://aayushmankoirala.com.np/lab-prints", "zone_name": "aayushmankoirala.com.np" },
+        { "pattern": "https://aayushmankoirala.com.np/lab-prints/*", "zone_name": "aayushmankoirala.com.np" },
+        { "pattern": "https://aayushmankoirala.com.np/api/prints/v1/*", "zone_name": "aayushmankoirala.com.np" }
+    ],
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "aayushman-print-orders",
+            "database_id": "local-print-preview"
+        }
+    ]
+}

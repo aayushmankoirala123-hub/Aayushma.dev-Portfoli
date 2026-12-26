@@ -1,6 +1,7 @@
 <?php
 
 use Dom\HTMLDocument;
+use Illuminate\Support\Facades\Storage;
 
 test('each portfolio page is available directly with same-tab navigation', function (string $path, string $name, array $content): void {
     $response = $this->get($path);
@@ -13,9 +14,10 @@ test('each portfolio page is available directly with same-tab navigation', funct
     expect($page->querySelector('header nav a[href*="#"]'))->toBeNull();
     expect($page->querySelector('a[href^="'.url('/').'"][target="_blank"]'))->toBeNull();
 
-    foreach (['home', 'project', 'skills', 'about', 'contact'] as $destination) {
+    foreach (['home', 'project', 'skills', 'certificates', 'about', 'contact'] as $destination) {
         $link = $page->querySelector('header nav a[href="'.route($destination).'"]');
         expect($link)->not->toBeNull();
+        expect($page->querySelector('footer nav a[href="'.route($destination).'"]'))->not->toBeNull();
     }
 
     // Skip links, menus and dialogs must still have a target on their own page.
@@ -27,6 +29,7 @@ test('each portfolio page is available directly with same-tab navigation', funct
     'home' => ['/', 'home', ['id="home"', 'id="tech-stack"']],
     'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="roadmap"']],
     'skills' => ['/skills', 'skills', ['id="skills"', 'id="learning"']],
+    'certificates' => ['/certificates', 'certificates', ['data-certificate-count']],
     'about' => ['/about', 'about', ['id="about-title"', 'id="postcard"']],
     'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
 ]);
@@ -56,6 +59,35 @@ test('the homepage shares its sections with the standalone pages and keeps print
     expect($ids)->toBe(array_values(array_unique($ids)));
 });
 
+test('the skills section links to the certificate collection even when empty', function (string $path): void {
+    $photos = Storage::fake('certificates');
+    config(['portfolio.certificate_path' => $photos->path('')]);
+
+    $response = $this->get($path);
+
+    $response->assertOk();
+    $page = HTMLDocument::createFromString($response->getContent());
+    $count = $page->querySelector('main a[href="'.route('certificates').'"] [data-certificate-count]');
+    expect($count?->textContent)->toContain('0');
+})->with(['home' => '/', 'skills' => '/skills']);
+
+test('the certificate gallery shows real photos with readable titles and skips invalid images', function (): void {
+    $photos = Storage::fake('certificates');
+    config(['portfolio.certificate_path' => $photos->path('')]);
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+    $photos->put('Laravel-Basics.PNG', $png);
+    $photos->put('Mismatched.jpg', $png);
+    $photos->put('Broken.webp', 'invalid image');
+    $photos->put('Unsupported.svg', '<svg></svg>');
+
+    $response = $this->get(route('certificates'));
+
+    $response->assertOk()->assertSeeText('Laravel Basics')->assertDontSee(['Mismatched', 'Broken', 'Unsupported']);
+    $page = HTMLDocument::createFromString($response->getContent());
+    expect($page->querySelector('[data-certificate-count]')?->textContent)->toContain('1');
+    expect($page->querySelector('main a[href$="Laravel-Basics.PNG"] img[src$="Laravel-Basics.PNG"]'))->not->toBeNull();
+});
+
 test('the project case study works without JavaScript and has no device switcher', function (): void {
     $response = $this->get(route('project'));
 
@@ -68,7 +100,7 @@ test('search engines and social previews receive distinct page titles and matchi
     $titles = [];
     expect(public_path('share.png'))->toBeFile();
 
-    foreach (['/', '/project', '/skills', '/about', '/contact'] as $path) {
+    foreach (['/', '/project', '/skills', '/certificates', '/about', '/contact'] as $path) {
         $response = $this->get($path)->assertOk();
         $page = HTMLDocument::createFromString($response->getContent());
         $canonical = $page->querySelector('link[rel="canonical"]')?->getAttribute('href');
@@ -106,5 +138,6 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
     ['/Projects', '/project'],
     ['/projects', '/project'],
     ['/Skills', '/skills'],
+    ['/Certificates', '/certificates'],
     ['/Contact', '/contact'],
 ]);
