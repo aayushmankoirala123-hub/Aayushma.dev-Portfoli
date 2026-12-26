@@ -108,3 +108,45 @@ test('manual entry rejects duplicate and expired codes, and records a single dis
     assert.equal(summary.paisa, 12330);
     assert.equal(summary.active, 0);
 });
+
+test('backups transfer tickets privately, deduplicate on retries and keep existing payments', async () => {
+    const source = device();
+    const target = device();
+    await assert.rejects(source.log.request('backup'), { status: 401 });
+    await source.log.request('login', credentials);
+    await source.log.request('add', ticket);
+    const { order } = await source.log.request('add', { ...ticket, code: 'ABCDEF012345' });
+    await source.log.request('redeem', { code: order.code, id: order.id, price: 125 });
+    const file = await source.log.request('backup');
+    for (const secret of [credentials.password, ticket.name, ticket.report, order.code]) assert.ok(!file.includes(secret));
+
+    await assert.rejects(target.log.request('import', { file }), { status: 401 });
+    await target.log.request('login', credentials);
+    const existing = await target.log.request('add', ticket);
+    await target.log.request('redeem', { code: existing.order.code, id: existing.order.id, price: 200 });
+    assert.deepEqual(await target.log.request('import', { file }), { added: 1, skipped: 1 });
+    const first = target.storage.data;
+    assert.deepEqual(await target.log.request('import', { file }), { added: 0, skipped: 2 });
+    assert.equal(target.storage.data, first);
+    const reopened = target.reload();
+    await reopened.request('login', credentials);
+    const paid = await reopened.request('list', { filter: 'paid' });
+    assert.equal(paid.orders.length, 2);
+    assert.equal(new Set(paid.orders.map(item => item.id)).size, 2);
+    assert.equal(paid.summary.paisa, (125 + 200) * 90);
+});
+
+test('an invalid, modified or foreign backup cannot replace any saved tickets', async () => {
+    const { storage, log } = device();
+    await log.request('login', credentials);
+    await log.request('add', ticket);
+    const original = storage.data;
+    const modified = JSON.parse(await log.request('backup'));
+    modified.data = (modified.data[0] === 'A' ? 'B' : 'A') + modified.data.slice(1);
+    const foreign = { ...modified, salt: randomBytes(16).toString('base64') };
+    for (const file of ['broken', '{}', JSON.stringify(modified), JSON.stringify(foreign)]) {
+        await assert.rejects(log.request('import', { file }), /No tickets were changed/);
+        assert.equal(storage.data, original);
+    }
+    assert.equal((await log.request('list')).summary.active, 1);
+});

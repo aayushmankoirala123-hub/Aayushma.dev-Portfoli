@@ -51,6 +51,7 @@ test('GitHub Pages contains only public pages with working navigation and assets
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
     expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
+    expect($dashboard->querySelector('#pickup-backups'))->toBeNull();
     expect($dashboard->querySelector('input[type="password"]')?->hasAttribute('value'))->toBeFalse();
 });
 
@@ -142,6 +143,9 @@ test('in-person publishing isolates the device log and never claims the server r
         expect($page->querySelector('#owner-login[method="dialog"] input[autocomplete="username"][required]'))->not->toBeNull();
         expect($page->querySelector('#owner-key[autocomplete="current-password"][required]'))->not->toBeNull();
         expect($page->querySelector('#desk-content[hidden]'))->not->toBeNull();
+        expect($page->querySelector('#desk-content[hidden] #download-backup'))->not->toBeNull();
+        expect($page->querySelector('#desk-content[hidden] #import-backup'))->not->toBeNull();
+        expect($page->querySelector('#backup-file[type="file"][accept=".json,application/json"]'))->not->toBeNull();
         expect($html)->not->toContain('new-log', 'Create private log', 'owner.hash', 'dashboard-login.xml');
         expect($disk->get('sitemap.xml'))->not->toContain('/'.$folder);
     }

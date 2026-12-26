@@ -85,6 +85,27 @@
                     <button type="button" class="print-link cursor-pointer disabled:opacity-40" id="next-page">Next</button>
                 </div>
             </div>
+            @if ($local)
+                <details id="pickup-backups" class="mt-5 rounded-3xl border border-rule bg-card p-5 sm:p-7">
+                    <summary class="cursor-pointer text-lg font-bold text-accent">Backup &amp; import</summary>
+                    <p class="mt-3 max-w-prose text-sm leading-relaxed text-muted">
+                        Your pickups stay in this browser. Save an encrypted file before clearing site data or switching phones.
+                        Keep it private and use the same login to open it.
+                    </p>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <button type="button" id="download-backup" class="print-action min-h-12 disabled:opacity-60">
+                            <x-icon name="download" class="size-5" /> Save backup
+                        </button>
+                        <button type="button" id="import-backup" class="min-h-12 cursor-pointer rounded-xl border border-outline px-5 font-bold text-accent hover:border-accent disabled:opacity-60">
+                            Import backup
+                        </button>
+                        <input id="backup-file" type="file" accept=".json,application/json" hidden aria-label="Encrypted pickup backup">
+                    </div>
+                    <p class="mt-3 text-sm text-muted">Import adds missing tickets only. Existing ticket codes and payments stay unchanged.</p>
+                    <p id="backup-result" class="mt-3 text-sm font-bold text-accent empty:hidden" role="status"></p>
+                    <p id="backup-error" class="print-error empty:hidden" role="alert"></p>
+                </details>
+            @endif
             <a href="{{ route('certificates') }}" class="mt-6 flex w-fit items-center gap-7 rounded-3xl border border-rule bg-card p-4 hover:border-accent">
                 <x-certificate-count />
                 <x-icon name="forward" class="size-5 text-muted" />

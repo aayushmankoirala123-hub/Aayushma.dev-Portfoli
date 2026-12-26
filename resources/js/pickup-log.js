@@ -17,8 +17,11 @@ function pack(bytes) {
     return btoa(binary);
 }
 
-async function keyFor(password, salt) {
-    const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+function materialFor(password) {
+    return crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+}
+
+function keyFor(material, salt) {
     return crypto.subtle.deriveKey(
         { name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt },
         material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
@@ -85,21 +88,64 @@ function decrypt(record, key) {
 
 // The published file holds a random key encrypted for the owner. It contains no orders.
 // Even on a new device, both credentials must open it before we can create a local log.
-async function ownerKey({ username, password }, sealedKey, salt) {
+async function ownerMaterial({ username, password }, sealedKey) {
     const name = typeof username === 'string' ? username.trim().toLowerCase() : '';
     const invalid = new Error('Check your username and password.');
     if (!name || name.includes('\0') || typeof password !== 'string' || !password) throw invalid;
     try {
-        const passwordKey = await keyFor(name + '\0' + password, unpack(sealedKey.salt));
+        const passwordKey = await keyFor(await materialFor(name + '\0' + password), unpack(sealedKey.salt));
         const bytes = new Uint8Array(await decrypt(sealedKey, passwordKey));
-        return await keyFor(pack(bytes), salt);
+        return await materialFor(pack(bytes));
     } catch {
         throw invalid;
     }
 }
 
+// A backup from another browser has its own salt. Only the signed-in owner can read it.
+async function openBackup(file, material) {
+    try {
+        const record = JSON.parse(file);
+        if (record.version !== 2 || unpack(record.salt).length !== 16 || unpack(record.iv).length !== 12) throw new Error();
+        const key = await keyFor(material, unpack(record.salt));
+        const buffer = await decrypt(record, key);
+        const orders = JSON.parse(new TextDecoder().decode(buffer));
+        if (!Array.isArray(orders) || !orders.every(validOrder)) throw new Error();
+        return orders;
+    } catch {
+        throw new Error('Choose an encrypted pickup backup from this account. No tickets were changed.');
+    }
+}
+
+function validOrder(order) {
+    const date = value => Number.isSafeInteger(value) && value > 0 && value < 8640000000000;
+    return typeof order?.code === 'string' && /^[0-9A-F]{12}$/.test(order.code)
+        && typeof order.name === 'string' && order.name.trim() && [...order.name].length <= 40
+        && typeof order.report === 'string' && order.report.trim() && [...order.report].length <= 100
+        && Number.isSafeInteger(order.copies) && order.copies > 0
+        && Number.isInteger(order.discount) && order.discount >= 0 && order.discount <= 100
+        && date(order.created) && date(order.expires) && (order.ready == null || date(order.ready))
+        && (order.cancelled == null || date(order.cancelled))
+        && (order.paid == null ? order.price == null : date(order.paid) && order.cancelled == null
+            && Number.isInteger(order.price) && order.price >= 1 && order.price <= 100000);
+}
+
+// Preserve the current device's payments and IDs. Never replace a ticket by restoring an older copy.
+function mergeOrders(orders, incoming) {
+    const known = new Set(orders.map(order => order.code));
+    const before = orders.length;
+    for (const ticket of incoming) {
+        if (known.has(ticket.code)) continue;
+        known.add(ticket.code);
+        orders.push({ ...ticket, id: orders.length + 1 });
+    }
+    const added = orders.length - before;
+    if (added) orders.sort((a, b) => b.created - a.created);
+    return { added, skipped: incoming.length - added };
+}
+
 export function pickupLog(storage, locks, sealedKey = ownerLock) {
     let key;
+    let material;
     let version = 0;
     function readRecord() {
         const stored = storage.getItem(storageName);
@@ -116,7 +162,7 @@ export function pickupLog(storage, locks, sealedKey = ownerLock) {
         const record = readRecord();
         return Boolean(record && !record.version);
     };
-    const lock = () => { key = null; version++; };
+    const lock = () => { key = material = null; version++; };
     const locked = () => Object.assign(new Error('Unlock this browser’s pickup log.'), { status: 401 });
 
     async function save(orders, salt, secret, current) {
@@ -140,12 +186,13 @@ export function pickupLog(storage, locks, sealedKey = ownerLock) {
             const migrating = record && !record.version;
             if (action !== 'login' && (!record || migrating)) throw locked();
             const salt = record && !migrating ? unpack(record.salt) : random(16);
-            const secret = action === 'login' ? await ownerKey(input, sealedKey, salt) : key;
+            const owner = action === 'login' ? await ownerMaterial(input, sealedKey) : material;
+            const secret = action === 'login' ? await keyFor(owner, salt) : key;
             if (version !== current || !secret) throw locked();
             let orders = [];
             if (record) {
                 try {
-                    const readKey = migrating ? await keyFor(input.previousPassword, unpack(record.salt)) : secret;
+                    const readKey = migrating ? await keyFor(await materialFor(input.previousPassword), unpack(record.salt)) : secret;
                     const buffer = await decrypt(record, readKey);
                     orders = JSON.parse(new TextDecoder().decode(buffer));
                     if (!Array.isArray(orders)) throw new Error();
@@ -159,10 +206,21 @@ export function pickupLog(storage, locks, sealedKey = ownerLock) {
             if (action === 'login') {
                 if (!record || migrating) await save(orders, salt, secret, current);
                 key = secret;
+                material = owner;
                 return;
             }
             const now = Math.floor(Date.now() / 1000);
             if (action === 'list') return list(orders, input, now);
+            if (action === 'backup') {
+                return JSON.stringify({ version: 2, salt: record.salt, iv: record.iv, data: record.data });
+            }
+            if (action === 'import') {
+                const incoming = await openBackup(input.file, owner);
+                if (version !== current) throw locked();
+                const result = mergeOrders(orders, incoming);
+                if (result.added) await save(orders, salt, secret, current);
+                return result;
+            }
             const order = change(orders, action, input, now);
             await save(orders, salt, secret, current);
             return { order, now };

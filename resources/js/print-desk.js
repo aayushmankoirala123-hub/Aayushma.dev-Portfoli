@@ -38,7 +38,9 @@ export async function setupDesk() {
         if (local) {
             log.lock();
             entry.reset();
-            get('add-booking').open = false;
+            get('add-booking').open = get('pickup-backups').open = false;
+            get('backup-file').value = '';
+            get('backup-result').textContent = get('backup-error').textContent = '';
             get('import-error').textContent = '';
             try {
                 get('previous-log').hidden = get('previous-key').disabled = !log.needsMigration();
@@ -223,6 +225,54 @@ export async function setupDesk() {
         }
     });
     if (local) {
+        const download = get('download-backup');
+        const restore = get('import-backup');
+        const picker = get('backup-file');
+        const result = get('backup-result');
+        const failure = get('backup-error');
+
+        // No uploads. The browser reads and writes only encrypted backup files.
+        async function transfer(file) {
+            if (content.hidden || download.disabled) return;
+            download.disabled = restore.disabled = true;
+            failure.textContent = '';
+            result.textContent = file ? 'Checking backup…' : 'Preparing backup…';
+            try {
+                if (file) {
+                    if (file.size > 5 * 1024 * 1024) throw new Error('Select a backup no larger than 5 MB.');
+                    const { added, skipped } = await log.request('import', { file: await file.text() });
+                    if (content.hidden) return;
+                    result.textContent = 'Added ' + added + '. Skipped ' + skipped + ' existing codes. Review the booking tabs for imported tickets.';
+                    if (added) {
+                        get('desk-query').value = query.search = '';
+                        query.page = 0;
+                        await refresh();
+                    }
+                } else {
+                    const backup = await log.request('backup');
+                    if (content.hidden) return;
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
+                    link.download = 'pickups-' + new Date().toISOString().slice(0, 19).replaceAll(':', '-') + '.json';
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                    result.textContent = 'Check your downloads for ' + link.download + '.';
+                }
+            } catch (err) {
+                result.textContent = '';
+                if (!content.hidden) failure.textContent = err.message;
+            } finally {
+                download.disabled = restore.disabled = false;
+                picker.value = '';
+            }
+        }
+
+        download.addEventListener('click', () => transfer());
+        restore.addEventListener('click', () => picker.click());
+        picker.addEventListener('change', () => {
+            if (picker.files.length) transfer(picker.files[0]);
+        });
+
         const pasted = get('paste-ticket');
         pasted.addEventListener('input', () => {
             get('import-error').textContent = '';
