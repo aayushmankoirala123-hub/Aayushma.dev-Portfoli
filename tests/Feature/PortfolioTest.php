@@ -143,3 +143,17 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
     ['/Certificates', '/certificates'],
     ['/Contact', '/contact'],
 ]);
+
+test('the portrait loads first and below-fold photos wait until needed', function (): void {
+    $home = HTMLDocument::createFromString($this->get(route('home'))->assertOk()->getContent());
+    $portrait = $home->querySelector('#home img');
+    expect($portrait?->getAttribute('fetchpriority'))->toBe('high');
+    expect($portrait?->getAttribute('loading'))->not->toBe('lazy');
+    foreach (['#portfolio img' => 'project', '#postcard img' => 'about'] as $selector => $route) {
+        $photo = $home->querySelector($selector);
+        expect($photo?->getAttribute('loading'))->toBe('lazy');
+        expect($photo?->getAttribute('decoding'))->toBe('async');
+        $page = HTMLDocument::createFromString($this->get(route($route))->assertOk()->getContent());
+        expect($page->querySelector($selector)?->getAttribute('loading'))->toBe('eager');
+    }
+});

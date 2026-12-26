@@ -19,8 +19,7 @@ class ImportLabPrintRequest extends FormRequest
     }
 
     /**
-     * An email and a ticket shown in class contain the same four fields.
-     * Neither can set the price, discount, expiration date or payment status.
+     * Only a copied ticket can supply an expiry. The desk always controls pricing and payment.
      *
      * @return array<string, mixed>
      */
@@ -50,6 +49,11 @@ class ImportLabPrintRequest extends FormRequest
         $lines = preg_split('/\R+/u', trim($message));
         $fields = ['ticket' => 'code', 'name' => 'name', 'report' => 'report', 'copies' => 'copies'];
 
+        if (isset($lines[4]) && str_starts_with($lines[4], 'Expires:')) {
+            $data['expires_at'] = trim(substr($lines[4], strlen('Expires:')));
+            unset($lines[4]);
+        }
+
         if (! $lines || count($lines) !== count($fields)) {
             return $data;
         }
@@ -77,6 +81,10 @@ class ImportLabPrintRequest extends FormRequest
 
         if ($this->input('source') !== 'in-person') {
             $rules['message'] = ['required', 'string', 'max:500'];
+            $rules['expires_at'] = [
+                'sometimes', 'bail', 'required', 'date_format:Y-m-d\TH:i:s.000\Z', 'after:now',
+                'before_or_equal:'.now()->addDays(config('lab_prints.valid_days'))->toIso8601String(),
+            ];
         }
 
         return $rules;
@@ -88,7 +96,11 @@ class ImportLabPrintRequest extends FormRequest
         $messages = ['code.regex' => 'Check the 12 characters on the ticket.'];
 
         if ($this->input('source') !== 'in-person') {
-            $messages['required'] = 'Paste all four lines, including the ticket code, name, report and copies.';
+            $messages['required'] = 'Paste the ticket code, name, report and copies from the original message.';
+            $messages['expires_at.required'] = 'Paste the full expiry from the ticket.';
+            $messages['expires_at.date_format'] = 'Paste the full expiry from the ticket.';
+            $messages['expires_at.after'] = 'This ticket has expired.';
+            $messages['expires_at.before_or_equal'] = 'The expiry is beyond the pickup window.';
         }
 
         return $messages;

@@ -274,10 +274,11 @@ export async function setupDesk() {
         });
 
         const pasted = get('paste-ticket');
+        const parseTicket = () => pasted.value.trim().match(/^Ticket: ([\dA-F -]+)\nName: (.+)\nReport: (.+)\nCopies: (\d+)(?:\nExpires: (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z))?$/i);
         pasted.addEventListener('input', () => {
             get('import-error').textContent = '';
             if (!pasted.value.trim()) return;
-            const ticket = pasted.value.trim().match(/^Ticket: ([\dA-F -]+)\nName: (.+)\nReport: (.+)\nCopies: (\d+)(?:\nExpires: (.+))?$/i);
+            const ticket = parseTicket();
             if (!ticket) {
                 get('import-error').textContent = 'Paste all lines from Copy ticket details or enter the ticket by hand.';
                 return;
@@ -287,12 +288,19 @@ export async function setupDesk() {
         entry.addEventListener('submit', async event => {
             event.preventDefault();
             const data = Object.fromEntries(new FormData(entry));
-            const expiry = pasted.value.match(/^Expires: (.+)$/mi);
-            if (expiry) data.expires = Math.floor(Date.parse(expiry[1]) / 1000);
+            const ticket = parseTicket();
+            if (pasted.value.trim() && !ticket) {
+                get('import-error').textContent = 'Paste all ticket lines or clear the pasted text for manual entry.';
+                return;
+            }
+            const expiry = ticket?.[5];
+            if (expiry) data.expires = Date.parse(expiry) / 1000;
             const submit = entry.querySelector('button');
             submit.disabled = true;
             try {
-                if (expiry && !Number.isFinite(data.expires)) throw new Error('The ticket date is invalid.');
+                if (expiry && (!Number.isFinite(data.expires) || new Date(data.expires * 1000).toISOString() !== expiry)) {
+                    throw new Error('The ticket date is invalid.');
+                }
                 await log.request('add', data);
                 if (content.hidden) return;
                 entry.reset();

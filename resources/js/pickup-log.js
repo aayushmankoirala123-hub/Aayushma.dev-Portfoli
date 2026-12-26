@@ -62,8 +62,8 @@ function change(orders, action, input, now) {
         if (!name || !report || name.length > 40 || report.length > 100 ||
             !Number.isInteger(copies) || copies < 1 || copies > offer.max_copies) throw new Error('Check the name, report and copies.');
         if (orders.some(order => order.code === code)) throw new Error('That ticket is already in this log. Search for its code.');
-        const expires = input.expires || now + offer.valid_days * 86400;
-        if (expires <= now || expires > now + offer.valid_days * 86400 + 300) throw new Error('Check the expiry on the original ticket.');
+        const expires = input.expires ?? now + offer.valid_days * 86400;
+        if (!Number.isSafeInteger(expires) || expires <= now || expires > now + offer.valid_days * 86400 + 300) throw new Error('Check the expiry on the original ticket.');
         const order = { id: orders.length + 1, name, report, copies, code, created: now, expires, discount: offer.discount_percent };
         orders.unshift(order);
         return order;

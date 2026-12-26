@@ -24,13 +24,47 @@ describe('accepting a request from the hosted site', function (): void {
             ->assertRedirectToRoute('lab-prints.desk');
     });
 
+    test('a copied ticket keeps its original expiry and ignores separate booking fields', function (): void {
+        $this->travelTo(now()->setDate(2026, 2, 26)->setTime(12, 0));
+        $message = "Ticket: 1234-ABCD-FE01\r\nName: Sam\r\nReport: SQL: Lab 3\r\nCopies: 2\r\nExpires: 2026-02-27T14:37:03.000Z";
+
+        $response = $this->post(route('lab-prints.import'), [
+            'message' => $message, 'expires_at' => now()->addYear(), 'discount_percent' => 100,
+        ]);
+
+        $response->assertRedirectToRoute('lab-prints.desk')->assertSessionHas('success');
+        $this->assertDatabaseHas(LabPrint::class, [
+            'code' => '1234ABCDFE01', 'name' => 'Sam', 'report' => 'SQL: Lab 3', 'copies' => 2,
+            'discount_percent' => 10, 'expires_at' => '2026-02-27 14:37:03', 'redeemed_at' => null,
+        ]);
+    });
+
+    test('an invalid expiry cannot start a fresh pickup window', function (string $expiry, string $error): void {
+        $this->travelTo(now()->setDate(2026, 2, 26)->setTime(12, 0));
+        config(['lab_prints.valid_days' => 3]);
+        $message = "Ticket: 1234-ABCD-FE01\nName: Sam\nReport: SQL\nCopies: 1\nExpires: {$expiry}";
+
+        $response = $this->post(route('lab-prints.import'), ['message' => $message]);
+
+        $response->assertRedirectToRoute('lab-prints.desk')->assertSessionHasErrorsIn('import', ['expires_at' => $error]);
+        $this->assertDatabaseCount(LabPrint::class, 0);
+    })->with([
+        'empty expiry' => ['', 'Paste the full expiry from the ticket.'],
+        'relative date' => ['tomorrow', 'Paste the full expiry from the ticket.'],
+        'invalid calendar day' => ['2026-02-29T10:00:00.000Z', 'Paste the full expiry from the ticket.'],
+        'no UTC marker' => ['2026-02-27T10:00:00.000', 'Paste the full expiry from the ticket.'],
+        'already expired' => ['2026-02-26T11:59:59.000Z', 'This ticket has expired.'],
+        'expires now' => ['2026-02-26T12:00:00.000Z', 'This ticket has expired.'],
+        'over the pickup limit' => ['2026-03-01T12:00:01.000Z', 'The expiry is beyond the pickup window.'],
+    ]);
+
     test('the owner can import the emailed code and apply the configured discount once at pickup', function (): void {
         $this->freezeSecond();
         config(['lab_prints.valid_days' => 3, 'lab_prints.discount_percent' => 15]);
         $message = "Ticket: AABB-0123-CDEF\r\nName: Sam <K>\r\nReport: SQL: <b>Lab 3</b>\r\nCopies: 2";
 
         $response = $this->post(route('lab-prints.import'), [
-            'message' => $message, 'price_rupees' => 1, 'discount_percent' => 100, 'redeemed_at' => now(),
+            'message' => $message, 'price_rupees' => 1, 'discount_percent' => 100, 'redeemed_at' => now(), 'expires_at' => now()->addYear(),
         ]);
 
         $response->assertRedirectToRoute('lab-prints.desk')->assertSessionHas('success');

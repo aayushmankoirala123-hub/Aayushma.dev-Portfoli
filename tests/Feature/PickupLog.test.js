@@ -94,7 +94,9 @@ test('locking during login and unreadable browser data never overwrite the log',
 test('manual entry rejects duplicate and expired codes, and records a single discounted pickup', async () => {
     const { log } = device();
     await log.request('login', credentials);
-    await assert.rejects(log.request('add', { ...ticket, expires: 1 }), /expiry/);
+    for (const expires of [0, 1, NaN, 'invalid', Date.now()]) {
+        await assert.rejects(log.request('add', { ...ticket, expires }), /expiry/);
+    }
     const { order: { id } } = await log.request('add', ticket);
     await assert.rejects(log.request('add', ticket), /already/);
     await log.request('ready', { id });

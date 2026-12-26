@@ -4,7 +4,8 @@ export async function printApi(action, data = {}) {
     let response;
     try {
         response = await fetch('/api/prints/v1/' + action, {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            method: 'POST', mode: 'same-origin', credentials: 'same-origin',
+            redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data), signal: AbortSignal.timeout(15000),
         });

@@ -1,4 +1,4 @@
-{{-- The owner can accept a ticket shown on a phone or paste the prepared email. --}}
+{{-- The owner can enter a ticket in person or paste the details shared by a student. --}}
 <details @if ($errors->walkIn->any()) open @endif class="rounded-3xl border border-rule bg-card p-5 sm:p-6">
     <summary class="cursor-pointer text-lg font-bold tracking-tight">Add an in-person ticket</summary>
     <p class="mt-2 text-sm leading-relaxed text-muted">Use this for a new ticket shown in class. For a booking already in the queue, go straight to Ticket pickup.</p>
@@ -19,13 +19,14 @@
 <details @if ($errors->import->any()) open @endif class="rounded-3xl border border-rule bg-card p-5 sm:p-6">
     <summary class="cursor-pointer text-lg font-bold tracking-tight">Import request</summary>
     <p class="mt-2 text-sm leading-relaxed text-muted">
-        Check the student’s message first. Confirming starts the {{ config('lab_prints.valid_days') }}-day pickup window at {{ config('lab_prints.discount_percent') }}% off. Reply to the student separately.
+        Check the original ticket before confirming {{ config('lab_prints.discount_percent') }}% off.
+        Copied tickets keep their expiry. Older messages without an expiry get {{ config('lab_prints.valid_days') }} days from confirmation.
     </p>
     <form action="{{ route('lab-prints.import') }}" method="POST" class="mt-4">
         @csrf
-        <label for="request-message" class="print-label">Paste the four lines from the email</label>
+        <label for="request-message" class="print-label">Paste the full ticket details</label>
         <textarea id="request-message" name="message" rows="5" required maxlength="500" spellcheck="false"
-            autocomplete="off" class="print-input py-3 text-sm" placeholder="Ticket: XXXX-XXXX-XXXX&#10;Name: Sam&#10;Report: Database lab 3&#10;Copies: 2">{{ is_string(old('message')) ? old('message') : '' }}</textarea>
+            autocomplete="off" class="print-input py-3 text-sm" placeholder="Ticket: XXXX-XXXX-XXXX&#10;Name: Sam&#10;Report: Database lab 3&#10;Copies: 2&#10;Expires: …">{{ is_string(old('message')) ? old('message') : '' }}</textarea>
         @if ($errors->import->any())
             <p class="print-error" role="alert">{{ $errors->import->first() }}</p>
         @endif

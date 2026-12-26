@@ -10,7 +10,7 @@
                 <span class="aspect-square w-[1.6%] rounded-full bg-[#5ed295]"></span>
             </div>
             <img src="{{ Vite::asset('resources/assets/images/project.webp') }}" alt="Early Aayushman.dev homepage with a Himalayan postcard beside the introduction"
-                width="640" height="380" loading="lazy" class="w-full">
+                width="640" height="380" loading="{{ $home ? 'lazy' : 'eager' }}" decoding="async" class="w-full">
         </div>
         <figcaption class="mt-4 text-center text-sm font-semibold text-muted">My first homepage design</figcaption>
     </figure>

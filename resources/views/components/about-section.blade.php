@@ -37,6 +37,6 @@
                 && (! is_file($placeholder) || filesize($photo) !== filesize($placeholder)
                     || ! Illuminate\Support\Facades\File::hasSameHash($photo, $placeholder));
         @endphp
-        <x-postcard :has-photo="$hasPhoto" />
+        <x-postcard :has-photo="$hasPhoto" :home="$home" />
     </div>
 </section>

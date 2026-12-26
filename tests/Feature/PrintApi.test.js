@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import offer from '../../config/lab_prints.json' with { type: 'json' };
 import api from '../../resources/cloudflare/print-api.js';
+import { printApi } from '../../resources/js/print-service.js';
 import { readOrders, transferOrders } from '../../resources/cloudflare/launch.js';
 
 const schema = readFileSync(new URL('../../resources/cloudflare/schema.sql', import.meta.url), 'utf8');
@@ -221,4 +222,18 @@ test('a Laravel transfer reaches the same queue as new student tickets and close
     const after = await send('list', {}, cookie);
     assert.equal(after.data.orders.length, 2);
     assert.equal(after.data.orders[0].id, bookingResponse.data.order.id);
+});
+
+test('browser requests keep owner credentials and order details on this site', async t => {
+    const transport = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url, '/api/prints/v1/login');
+        assert.equal(options.mode, 'same-origin');
+        assert.equal(options.redirect, 'error');
+        assert.equal(options.credentials, 'same-origin');
+        assert.equal(options.cache, 'no-store');
+        assert.equal(options.referrerPolicy, 'no-referrer');
+        return Response.json({ signedIn: true });
+    });
+    assert.deepEqual(await printApi('login', { username: 'sample', password: 'fixture' }), { signedIn: true });
+    assert.equal(transport.mock.callCount(), 1);
 });

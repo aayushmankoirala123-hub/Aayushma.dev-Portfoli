@@ -92,7 +92,7 @@ class PrintDeskController extends Controller
                 ...$request->safe()->only(['name', 'report', 'copies']),
                 'request_key' => hash('sha256', 'import|'.$code),
                 'discount_percent' => config('lab_prints.discount_percent'),
-                'expires_at' => now()->addDays(config('lab_prints.valid_days')),
+                'expires_at' => $request->validated('expires_at') ?? now()->addDays(config('lab_prints.valid_days')),
             ],
         );
 

@@ -1,4 +1,4 @@
-@props(['hasPhoto' => false])
+@props(['hasPhoto' => false, 'home' => false])
 
 <div class="relative isolate mx-auto w-[min(78%,23rem)] md:w-[73%] md:translate-x-[6%]">
     <div aria-hidden="true" class="dot-paper pointer-events-none absolute -inset-x-[30%] -inset-y-[17%] -z-10"></div>
@@ -28,9 +28,11 @@
         <div class="postcard-faces relative aspect-square">
             @if ($hasPhoto)
                 <img src="{{ Vite::asset('resources/assets/images/logo2.jpeg') }}" width="540" height="540"
+                    loading="{{ $home ? 'lazy' : 'eager' }}" decoding="async"
                     alt="Aayushman Koirala in Nepal" class="size-full object-cover object-[50%_25%]">
             @else
                 <img src="{{ Vite::asset('resources/assets/images/nepal.webp') }}" width="540" height="540"
+                    loading="{{ $home ? 'lazy' : 'eager' }}" decoding="async"
                     alt="Illustration of Nepal’s snowy Himalayas, a hillside stupa and colorful prayer flags" class="size-full object-cover">
             @endif
 
