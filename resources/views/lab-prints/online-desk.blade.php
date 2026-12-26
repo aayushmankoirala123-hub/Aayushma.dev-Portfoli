@@ -1,15 +1,30 @@
-<x-online-layout>
-    <div id="online-desk" class="min-w-0">
+@php
+    $local = $local ?? ! config('portfolio.online_prints');
+@endphp
+<x-online-layout :local="$local">
+    <div id="online-desk" class="min-w-0" @if ($local) data-pickup-log @endif>
         <div class="print-panel mx-auto max-w-md" id="desk-login">
             <div class="grid size-12 place-items-center rounded-2xl bg-wash text-accent">
                 <x-icon name="printer" class="size-6" />
             </div>
             <h1 class="print-title mt-5">Print dashboard<span class="text-accent">.</span></h1>
-            <p class="mt-2 text-muted">Sign in to manage bookings and payments.</p>
+            @if ($local)
+                <p class="mt-3 text-muted">Your pickup log is private to this browser. Add tickets by hand or paste them from a message. Cloud sync is off.</p>
+            @else
+                <p class="mt-2 text-muted">Sign in to manage bookings and payments.</p>
+            @endif
             <form id="owner-login" method="dialog" class="mt-6">
-                <label class="print-label" for="owner-key">Owner password</label>
+                <label class="print-label" for="owner-key">{{ $local ? 'Pickup log passphrase' : 'Owner password' }}</label>
                 <input id="owner-key" type="password" class="print-input" autocomplete="current-password" required maxlength="128">
-                <button class="print-action mt-5 w-full disabled:opacity-60" disabled>Sign in <x-icon name="forward" class="size-5" /></button>
+                @if ($local)
+                    <div id="new-log" hidden>
+                        <p class="mt-2 text-sm text-muted">Choose at least 12 characters. Save your passphrase somewhere safe. It cannot be reset.</p>
+                        <label for="confirm-key" class="print-label mt-4">Repeat passphrase</label>
+                        <input id="confirm-key" type="password" class="print-input" maxlength="128" autocomplete="new-password" disabled required>
+                    </div>
+                    <p class="mt-3 text-sm text-muted">Use the same browser each time. Clearing its site data erases this log.</p>
+                @endif
+                <button class="print-action mt-5 w-full disabled:opacity-60" disabled><span>{{ $local ? 'Unlock log' : 'Sign in' }}</span> <x-icon name="forward" class="size-5" /></button>
             </form>
             <noscript><p class="print-error">Enable JavaScript to open the dashboard.</p></noscript>
         </div>
@@ -24,6 +39,9 @@
                 <button id="refresh-desk" class="print-link cursor-pointer" type="button"><x-icon name="rotate" class="size-5" /> Refresh</button>
             </div>
             <p id="desk-sync" class="mt-2 text-sm text-muted"></p>
+            @if (! $local)
+                <a class="print-link" href="./pickups/">Open this device’s pickup log</a>
+            @endif
 
             <dl class="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">
                 @foreach (['active' => 'Open orders', 'copies' => 'Copies to print', 'ready' => 'Ready for pickup', 'paisa' => 'Collected today'] as $key => $label)
@@ -34,6 +52,9 @@
                 @endforeach
             </dl>
 
+            @if ($local)
+                @include('lab-prints.partials.pickup-entry')
+            @endif
             <div class="overflow-hidden rounded-3xl border border-rule bg-card p-4 sm:p-7">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-2xl font-bold tracking-tight">Bookings</h2>

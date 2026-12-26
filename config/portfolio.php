@@ -6,6 +6,8 @@ return [
     'name' => 'Aayushman Koirala',
     // Add public JPG, PNG or WebP photos here. The file name becomes the caption.
     'certificate_path' => public_path('images/certificates'),
+    // Only put notes that you want to share publicly in this folder.
+    'notes_path' => public_path('files/notes'),
     // Switch on only when the Cloudflare Worker and its D1 database are live.
     'online_prints' => false,
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
@@ -30,12 +32,17 @@ return [
         'project' => 'Projects',
         'skills' => 'Skills',
         'certificates' => 'Certificates',
+        'notes' => 'Notes',
         'about' => 'About',
         'contact' => 'Contact',
     ],
 
     // Each public page gets its own search and social preview.
     'pages' => [
+        'notes' => [
+            'title' => 'Free Class Notes & Daily Quiz | Aayushman Koirala',
+            'description' => 'Practice a daily web development question, browse class notes by subject and download PDFs and images for free.',
+        ],
         'certificates' => [
             'title' => 'Certificates | Aayushman Koirala',
             'description' => 'Explore Aayushman Koirala’s certificates and the development skills behind his projects.',

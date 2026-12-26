@@ -1,6 +1,6 @@
-import { nepalTime, printApi, rupees } from './print-service.js';
+import { nepalTime, printApi as cloudApi, rupees } from './print-service.js';
 
-export function setupDesk() {
+export async function setupDesk() {
     const get = id => document.getElementById(id);
     const login = get('owner-login');
     const logout = get('desk-logout');
@@ -11,8 +11,17 @@ export function setupDesk() {
     const dialog = get('desk-dialog');
     const confirm = get('confirm-action');
     const filters = document.querySelectorAll('[data-filter]');
+    const entry = get('add-ticket');
+    const local = get('online-desk').hasAttribute('data-pickup-log');
+    let log;
+    if (local) {
+        if (!navigator.locks || !crypto.subtle) throw new Error('Unsupported browser');
+        const { pickupLog } = await import('./pickup-log.js');
+        log = pickupLog(localStorage, navigator.locks);
+    }
+    const printApi = local ? log.request : cloudApi;
     const query = { filter: 'active', page: 0, search: '' };
-    const ownerEvents = 'BroadcastChannel' in window ? new BroadcastChannel('aayushman.print-owner') : null;
+    const ownerEvents = 'BroadcastChannel' in window ? new BroadcastChannel(local ? 'aayushman.pickup-log' : 'aayushman.print-owner') : null;
     let selection;
     let revision = 0;
     let updating = false;
@@ -25,6 +34,16 @@ export function setupDesk() {
         if (active) return;
         revision++;
         login.reset();
+        if (local) {
+            log.lock();
+            entry.reset();
+            get('add-booking').open = false;
+            get('import-error').textContent = '';
+            const create = !log.exists();
+            get('new-log').hidden = get('confirm-key').disabled = !create;
+            get('owner-key').autocomplete = create ? 'new-password' : 'current-password';
+            login.querySelector('button span').textContent = create ? 'Create private log' : 'Unlock log';
+        }
         rows.replaceChildren();
         dialog.close();
         confirm.reset();
@@ -83,7 +102,9 @@ export function setupDesk() {
                 const key = item.dataset.total;
                 item.textContent = key === 'paisa' ? rupees(data.summary.paisa) : data.summary[key];
             }
-            get('desk-sync').textContent = 'Updated ' + nepalTime(data.now) + ' Nepal time · Refreshes every 20 seconds';
+            get('desk-sync').textContent = local
+                ? 'Saved in this browser only. Add tickets below. Cloud sync is off.'
+                : 'Updated ' + nepalTime(data.now) + ' Nepal time · Refreshes every 20 seconds';
             if (query.page > 0 && !data.orders.length) {
                 query.page--;
                 return refresh();
@@ -186,7 +207,14 @@ export function setupDesk() {
         button.disabled = true;
         error.textContent = '';
         try {
-            await printApi('login', { password: get('owner-key').value });
+            const password = get('owner-key').value;
+            if (local) {
+                const create = !get('new-log').hidden;
+                if (create && password !== get('confirm-key').value) throw new Error('The passphrases do not match.');
+                await log.request('login', { password, create });
+            } else {
+                await cloudApi('login', { password });
+            }
             login.reset();
             await refresh();
         } catch (err) {
@@ -195,6 +223,46 @@ export function setupDesk() {
             button.disabled = !content.hidden;
         }
     });
+    if (local) {
+        const pasted = get('paste-ticket');
+        pasted.addEventListener('input', () => {
+            get('import-error').textContent = '';
+            if (!pasted.value.trim()) return;
+            const ticket = pasted.value.trim().match(/^Ticket: ([\dA-F -]+)\nName: (.+)\nReport: (.+)\nCopies: (\d+)(?:\nExpires: (.+))?$/i);
+            if (!ticket) {
+                get('import-error').textContent = 'Paste all lines from Copy ticket details or enter the ticket by hand.';
+                return;
+            }
+            [get('manual-code').value, get('name').value, get('report').value, get('copies').value] = ticket.slice(1, 5);
+        });
+        entry.addEventListener('submit', async event => {
+            event.preventDefault();
+            const data = Object.fromEntries(new FormData(entry));
+            const expiry = pasted.value.match(/^Expires: (.+)$/mi);
+            if (expiry) data.expires = Math.floor(Date.parse(expiry[1]) / 1000);
+            const submit = entry.querySelector('button');
+            submit.disabled = true;
+            try {
+                if (expiry && !Number.isFinite(data.expires)) throw new Error('The ticket date is invalid.');
+                await log.request('add', data);
+                if (content.hidden) return;
+                entry.reset();
+                get('add-booking').open = false;
+                get('import-error').textContent = get('desk-query').value = query.search = '';
+                document.querySelector('[data-filter="active"]').click();
+                feedback.textContent = 'Added ' + data.name + ' to this device.';
+            } catch (err) {
+                get('import-error').textContent = err.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        let timer;
+        document.addEventListener('visibilitychange', () => {
+            clearTimeout(timer);
+            if (document.hidden) timer = setTimeout(() => signedIn(false), 60000);
+        });
+    }
     logout.addEventListener('click', async () => {
         if (changing) return;
         logout.disabled = true;
@@ -247,7 +315,12 @@ export function setupDesk() {
     get('refresh-desk').addEventListener('click', () => refresh());
     document.addEventListener('visibilitychange', () => refresh(true));
     window.addEventListener('pagehide', () => signedIn(false));
-    window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
-    setInterval(() => refresh(true), 20000);
-    refresh();
+    window.addEventListener('pageshow', event => { if (event.persisted && !local) refresh(); });
+    if (local) {
+        signedIn(false);
+        window.addEventListener('storage', () => refresh(true));
+    } else {
+        setInterval(() => refresh(true), 20000);
+        refresh();
+    }
 }

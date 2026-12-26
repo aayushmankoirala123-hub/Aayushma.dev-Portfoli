@@ -18,6 +18,17 @@ export function setupPrintRequest(form, ticket) {
     let pending = '';
     let loading = false;
     let revision = 0;
+    let ticketDetails = '';
+
+    get('share-ticket')?.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(ticketDetails);
+            message.textContent = 'Ticket copied. Paste it into a message to Aayushman.';
+        } catch {
+            message.classList.add('whitespace-pre-line', 'select-all');
+            message.textContent = ticketDetails;
+        }
+    });
 
     // Store just an unguessable lookup reference in this tab, never personal details or a price.
     function remember(id) {
@@ -45,6 +56,10 @@ export function setupPrintRequest(form, ticket) {
         }
         const code = order.code.match(/.{4}/g).join('-');
         get('ticket-code').textContent = code;
+        if (inPerson) {
+            ticketDetails = ['Ticket: ' + code, 'Name: ' + order.name, 'Report: ' + order.report,
+                'Copies: ' + order.copies, 'Expires: ' + new Date(order.expires * 1000).toISOString()].join('\n');
+        }
         copy.dataset.copy = code;
         copy.hidden = Boolean(order.paid || order.cancelled || order.expires <= now);
         get('copy-status').textContent = '';
@@ -159,7 +174,7 @@ export function setupPrintRequest(form, ticket) {
         error.textContent = '';
         clearTicketImage();
         ticket.querySelectorAll('dd, #ticket-code, [data-status], [data-date]').forEach(el => { el.textContent = ''; });
-        copy.dataset.copy = get('copy-status').textContent = '';
+        copy.dataset.copy = ticketDetails = get('copy-status').textContent = '';
         get('ticket-note').textContent = message.textContent = '';
         start.hidden = false;
         view.hidden = true;

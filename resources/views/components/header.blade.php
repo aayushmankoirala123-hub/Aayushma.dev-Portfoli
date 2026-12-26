@@ -7,7 +7,7 @@
 
         <nav id="navigation" aria-label="Main" data-open="false"
             class="order-last flex w-full flex-wrap justify-between text-[0.97rem] font-semibold tracking-[-0.02em] lg:order-none
-                lg:w-auto lg:items-center lg:gap-5 lg:max-xl:text-[.925rem] xl:gap-8 max-lg:js:absolute max-lg:js:inset-x-0
+                lg:w-auto lg:items-center lg:gap-4 lg:max-xl:text-sm xl:gap-7 max-lg:js:absolute max-lg:js:inset-x-0
                 max-lg:js:top-[calc(100%+8px)] max-lg:js:max-h-[70svh] max-lg:js:flex-col max-lg:js:overflow-auto
                 max-lg:js:rounded-2xl max-lg:js:border max-lg:js:border-rule max-lg:js:bg-card max-lg:js:p-3
                 max-lg:js:shadow-xl max-lg:js:transition-[opacity,translate]

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en" class="motion-safe:scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fcfbf8">
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+            <title>Print dashboard | Aayushman Koirala</title>
+        <meta name="robots" content="noindex,nofollow">
+        <meta name="referrer" content="same-origin">
+                    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+
+
+    <script>
+        const page = document.documentElement;
+        let theme;
+        try {
+            theme = localStorage.getItem('aayushman.theme');
+        } catch {
+            // Storage may be blocked. The system theme still works.
+        }
+        if (theme === 'light' || theme === 'dark') {
+            page.dataset.theme = theme;
+        }
+        page.classList.toggle('dark', page.dataset.theme
+            ? theme === 'dark'
+            : matchMedia('(prefers-color-scheme: dark)').matches);
+    </script>
+
+    <link rel="preload" as="style" href="../../build/assets/app-DK2WQEaE.css" /><link rel="modulepreload" as="script" href="../../build/assets/app-DSU0r802.js" /><link rel="stylesheet" href="../../build/assets/app-DK2WQEaE.css" /><script type="module" src="../../build/assets/app-DSU0r802.js"></script></head>
+<body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
+        Skip to content
+    </a>
+            <header class="border-b border-rule bg-paper print:hidden">
+            <div class="site-container flex min-h-(--header) items-center justify-between gap-1">
+                <a href="../../" aria-label="Aayushman.dev home"
+    class="flex w-fit items-center gap-2 rounded-lg text-lg max-[360px]:gap-1 max-[360px]:text-base font-extrabold tracking-[-0.055em]
+        min-[380px]:gap-2.5 min-[380px]:text-xl lg:text-[1.45rem]">
+    <svg aria-hidden="true" class="shrink-0 size-7 min-[380px]:size-8 lg:size-[2.4rem]">
+    <use href="#icon-brand"></use>
+</svg>
+    <span>Aayushman<span class="text-accent">.dev</span></span>
+</a>
+                <div class="flex items-center gap-2 sm:gap-5">
+                    <button id="theme-toggle" type="button" aria-label="Switch to dark mode"
+    class="hidden size-11 cursor-pointer items-center justify-center rounded-full transition-colors
+        hover:bg-wash hover:text-accent js:flex">
+    <svg aria-hidden="true" class="shrink-0 size-[1.38rem] dark:hidden">
+    <use href="#icon-moon"></use>
+</svg>
+    <svg aria-hidden="true" class="shrink-0 hidden size-[1.38rem] dark:block">
+    <use href="#icon-sun"></use>
+</svg>
+</button>
+                    <button id="desk-logout" type="button" hidden class="print-link cursor-pointer">Lock</button>
+                </div>
+            </div>
+        </header>
+
+    <main id="main" tabindex="-1" class="outline-none">
+        <div class="site-container grid min-h-[calc(100svh-var(--header)-5rem)] grid-cols-1 items-center py-8 sm:py-12">
+        <div id="online-desk" class="min-w-0"  data-pickup-log >
+        <div class="print-panel mx-auto max-w-md" id="desk-login">
+            <div class="grid size-12 place-items-center rounded-2xl bg-wash text-accent">
+                <svg aria-hidden="true" class="shrink-0 size-6">
+    <use href="#icon-printer"></use>
+</svg>
+            </div>
+            <h1 class="print-title mt-5">Print dashboard<span class="text-accent">.</span></h1>
+                            <p class="mt-3 text-muted">Your pickup log is private to this browser. Add tickets by hand or paste them from a message. Cloud sync is off.</p>
+                        <form id="owner-login" method="dialog" class="mt-6">
+                <label class="print-label" for="owner-key">Pickup log passphrase</label>
+                <input id="owner-key" type="password" class="print-input" autocomplete="current-password" required maxlength="128">
+                                    <div id="new-log" hidden>
+                        <p class="mt-2 text-sm text-muted">Choose at least 12 characters. Save your passphrase somewhere safe. It cannot be reset.</p>
+                        <label for="confirm-key" class="print-label mt-4">Repeat passphrase</label>
+                        <input id="confirm-key" type="password" class="print-input" maxlength="128" autocomplete="new-password" disabled required>
+                    </div>
+                    <p class="mt-3 text-sm text-muted">Use the same browser each time. Clearing its site data erases this log.</p>
+                                <button class="print-action mt-5 w-full disabled:opacity-60" disabled><span>Unlock log</span> <svg aria-hidden="true" class="shrink-0 size-5">
+    <use href="#icon-forward"></use>
+</svg>
+</button>
+            </form>
+            <noscript><p class="print-error">Enable JavaScript to open the dashboard.</p></noscript>
+        </div>
+        <p id="desk-error" role="alert" class="print-error mx-auto mb-2 max-w-lg text-center empty:hidden"></p>
+
+        <div id="desk-content" hidden>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="font-pen text-2xl font-bold text-accent">Class pickup</p>
+                    <h1 class="print-title">Print dashboard<span class="text-accent">.</span></h1>
+                </div>
+                <button id="refresh-desk" class="print-link cursor-pointer" type="button"><svg aria-hidden="true" class="shrink-0 size-5">
+    <use href="#icon-rotate"></use>
+</svg>
+ Refresh</button>
+            </div>
+            <p id="desk-sync" class="mt-2 text-sm text-muted"></p>
+
+            <dl class="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">
+                                    <div class="min-w-0 bg-card p-4 last:bg-button last:text-white sm:p-6">
+                        <dt class="text-sm font-medium opacity-85">Open orders</dt>
+                        <dd data-total="active" class="mt-2 text-xl font-extrabold tracking-tight wrap-anywhere tabular-nums sm:text-3xl">—</dd>
+                    </div>
+                                    <div class="min-w-0 bg-card p-4 last:bg-button last:text-white sm:p-6">
+                        <dt class="text-sm font-medium opacity-85">Copies to print</dt>
+                        <dd data-total="copies" class="mt-2 text-xl font-extrabold tracking-tight wrap-anywhere tabular-nums sm:text-3xl">—</dd>
+                    </div>
+                                    <div class="min-w-0 bg-card p-4 last:bg-button last:text-white sm:p-6">
+                        <dt class="text-sm font-medium opacity-85">Ready for pickup</dt>
+                        <dd data-total="ready" class="mt-2 text-xl font-extrabold tracking-tight wrap-anywhere tabular-nums sm:text-3xl">—</dd>
+                    </div>
+                                    <div class="min-w-0 bg-card p-4 last:bg-button last:text-white sm:p-6">
+                        <dt class="text-sm font-medium opacity-85">Collected today</dt>
+                        <dd data-total="paisa" class="mt-2 text-xl font-extrabold tracking-tight wrap-anywhere tabular-nums sm:text-3xl">—</dd>
+                    </div>
+                            </dl>
+
+                            <details id="add-booking" class="mb-5 rounded-3xl border border-rule bg-card p-5 sm:p-7">
+    <summary class="cursor-pointer text-lg font-bold text-accent">Add a ticket</summary>
+    <form method="dialog" id="add-ticket" class="mt-4" autocomplete="off">
+        <label for="paste-ticket" class="print-label">Paste a shared ticket or enter the details below</label>
+        <textarea id="paste-ticket" rows="3" maxlength="500" class="print-input py-3" placeholder="Paste the student's message here"></textarea>
+        <label for="manual-code" class="print-label mt-4">Ticket code</label>
+        <input id="manual-code" name="code" class="print-input font-mono uppercase" required maxlength="20" placeholder="XXXX-XXXX-XXXX">
+        <div class="mt-6">
+    <label for="name" class="print-label">Name or nickname</label>
+    <input id="name" name="name" class="print-input" autocomplete="given-name" placeholder="e.g. Sam"
+        value="" maxlength="40" required>
+    </div>
+<div class="mt-5">
+    <label for="report" class="print-label">Lab report title</label>
+    <input id="report" name="report" class="print-input" placeholder="e.g. Database lab 3"
+        value="" maxlength="100" required>
+    </div>
+<div class="mt-5">
+    <label for="copies" class="print-label">Number of copies</label>
+    <select id="copies" name="copies" class="print-input cursor-pointer" required>
+                    <option value="1" >
+                1 copy
+            </option>
+                    <option value="2" >
+                2 copies
+            </option>
+                    <option value="3" >
+                3 copies
+            </option>
+                    <option value="4" >
+                4 copies
+            </option>
+                    <option value="5" >
+                5 copies
+            </option>
+                    <option value="6" >
+                6 copies
+            </option>
+                    <option value="7" >
+                7 copies
+            </option>
+                    <option value="8" >
+                8 copies
+            </option>
+                    <option value="9" >
+                9 copies
+            </option>
+                    <option value="10" >
+                10 copies
+            </option>
+            </select>
+    </div>
+        <p class="mt-4 text-sm text-muted">Check the original ticket and its expiry before adding it. This log can only catch repeat codes on this device.</p>
+        <p id="import-error" class="print-error empty:hidden" role="alert"></p>
+        <button class="print-action mt-4 w-full" type="submit">Add to queue</button>
+    </form>
+</details>
+                        <div class="overflow-hidden rounded-3xl border border-rule bg-card p-4 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-2xl font-bold tracking-tight">Bookings</h2>
+                    <form method="dialog" id="find-order" class="flex min-w-0 flex-auto gap-2 sm:max-w-sm">
+                        <input type="search" class="print-input min-w-0" id="desk-query" maxlength="100" autocomplete="off"
+                            aria-label="Search by name, lab or ticket code" placeholder="Name, lab or ticket code">
+                        <button class="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl bg-ink text-paper hover:bg-button hover:text-white" aria-label="Search bookings">
+                            <svg aria-hidden="true" class="shrink-0 size-5">
+    <use href="#icon-search"></use>
+</svg>
+                        </button>
+                    </form>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-x-4 border-b border-rule sm:gap-x-7" aria-label="Filter bookings" role="group">
+                                            <button type="button" data-filter="active" aria-pressed="true"
+                            class="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-bold text-muted aria-pressed:border-accent aria-pressed:text-accent">New</button>
+                                            <button type="button" data-filter="ready" aria-pressed="false"
+                            class="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-bold text-muted aria-pressed:border-accent aria-pressed:text-accent">Ready</button>
+                                            <button type="button" data-filter="paid" aria-pressed="false"
+                            class="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-bold text-muted aria-pressed:border-accent aria-pressed:text-accent">Paid</button>
+                                            <button type="button" data-filter="expired" aria-pressed="false"
+                            class="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-bold text-muted aria-pressed:border-accent aria-pressed:text-accent">Expired</button>
+                                            <button type="button" data-filter="cancelled" aria-pressed="false"
+                            class="min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-bold text-muted aria-pressed:border-accent aria-pressed:text-accent">Cancelled</button>
+                                    </div>
+                <p id="desk-feedback" class="mt-4 text-sm font-semibold wrap-anywhere text-accent empty:hidden" role="status"></p>
+                <ul class="divide-y divide-rule" id="orders"></ul>
+                <div id="order-pages" class="flex items-center justify-between border-t border-rule pt-3 text-sm font-bold" hidden>
+                    <button type="button" class="print-link cursor-pointer disabled:opacity-40" id="previous-page">Previous</button>
+                    <span id="page-number"></span>
+                    <button type="button" class="print-link cursor-pointer disabled:opacity-40" id="next-page">Next</button>
+                </div>
+            </div>
+            <a href="../../certificates/" class="mt-6 flex w-fit items-center gap-7 rounded-3xl border border-rule bg-card p-4 hover:border-accent">
+                <div class="inline-flex items-center gap-4">
+    <span class="grid size-16 shrink-0 place-items-center rounded-[1.3rem] bg-[#f9f5ff] text-[#9810fa] dark:bg-[#34234e] dark:text-[#cb94ff]">
+        <svg aria-hidden="true" class="shrink-0 h-6 w-5">
+    <use href="#icon-certificate"></use>
+</svg>
+    </span>
+    <span class="grid gap-1 text-left">
+        <span class="font-semibold text-[#697386] dark:text-muted">Certificates</span>
+        <span data-certificate-count class="text-[2rem] leading-none font-extrabold tracking-tight text-[#101828] tabular-nums dark:text-ink">0</span>
+    </span>
+</div>
+                <svg aria-hidden="true" class="shrink-0 size-5 text-muted">
+    <use href="#icon-forward"></use>
+</svg>
+            </a>
+        </div>
+
+        <template id="order-row">
+            <li class="grid gap-3 py-5 md:grid-cols-[1fr_auto] md:items-center md:gap-7">
+                <div class="min-w-0 wrap-anywhere">
+                    <h3 class="text-lg font-bold tracking-tight" data-report></h3>
+                    <p data-student class="mt-1 font-medium"></p>
+                    <p data-time class="mt-1.5 text-sm text-muted"></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <button type="button" data-action="ready" class="min-h-11 cursor-pointer rounded-xl bg-wash px-4 text-sm font-bold text-accent">Mark ready</button>
+                    <button type="button" data-action="undo" class="print-link cursor-pointer">Undo ready</button>
+                    <button type="button" data-action="redeem" class="print-action min-h-11 px-5 py-2 text-sm">Pickup</button>
+                    <button type="button" data-action="cancel" class="print-link cursor-pointer text-muted">Cancel</button>
+                    <button type="button" data-action="receipt" class="print-link cursor-pointer">View payment</button>
+                </div>
+            </li>
+        </template>
+
+        <dialog id="desk-dialog" class="print-panel fixed inset-0 m-auto max-h-[92svh] w-[92%] max-w-md overscroll-contain text-ink backdrop:bg-[#08132d]/60">
+            <form method="dialog" id="confirm-action">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="action-title" class="text-2xl font-bold tracking-tight"></h2>
+                    <button type="button" id="close-action" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-wash" aria-label="Close">
+                        <svg aria-hidden="true" class="shrink-0 size-5">
+    <use href="#icon-close"></use>
+</svg>
+                    </button>
+                </div>
+                <p id="action-order" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
+                <fieldset id="pickup-fields" class="mt-5">
+                    <label class="print-label" for="pickup-code">Student’s ticket code</label>
+                    <input id="pickup-code" class="print-input font-mono uppercase" placeholder="XXXX-XXXX-XXXX" required autocomplete="off" maxlength="20">
+                    <label class="print-label mt-4" for="pickup-price">Original total for all copies (NPR)</label>
+                    <input id="pickup-price" class="print-input" type="number" min="1" max="100000" required inputmode="numeric" placeholder="Whole rupees">
+                </fieldset>
+                <dl id="amounts" class="mt-4 space-y-2 rounded-2xl bg-wash p-4 text-sm tabular-nums" hidden>
+                    <div class="flex justify-between"><dt>Original total</dt><dd id="original"></dd></div>
+                    <div class="flex justify-between text-accent"><dt id="discount-label"></dt><dd id="saving"></dd></div>
+                    <div class="flex justify-between border-t border-rule pt-2 text-base font-bold"><dt id="due-label"></dt><dd id="due"></dd></div>
+                </dl>
+                <p class="print-error empty:hidden" id="action-error" role="alert"></p>
+                <button id="apply-action" class="print-action mt-5 w-full"></button>
+            </form>
+        </dialog>
+    </div>
+    </div>
+    </main>
+
+            <footer class="site-container flex min-h-19 items-center justify-between border-t border-rule text-sm text-muted">
+            <a href="../../" class="print-link">Portfolio</a>
+            <a href="../../lab-prints/" class="print-link">Booking page <svg aria-hidden="true" class="shrink-0 size-4">
+    <use href="#icon-forward"></use>
+</svg>
+</a>
+        </footer>
+        <svg aria-hidden="true" width="0" height="0" class="absolute" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-certificate" viewBox="0 0 32 40" fill="currentColor">
+        <path d="M4 26q3 3 6 3l5 2-4 8q-.8 1-2-.3l-2.7-4-5 .8q-1.3 0-.8-1.6zm24 0q-3 3-6 3l-5 2 4 8q.8 1 2-.3l2.7-4 5 .8q1.3 0 .8-1.6z"/>
+        <path fill-rule="evenodd" d="M13 .9q3-1.8 6 0l1.6 1q4.7-.3 6 4 4 1.4 3.1 5.6 3 3.2 0 6.5.8 4.6-3.6 5.9-1.7 4.1-6.1 3.1-4 3.6-8 0-4.4 1-6.1-3.1Q1.5 22.6 2.3 18q-3-3.3 0-6.5-.9-4.2 3.1-5.6 1.3-4.3 6-4zM16 8a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z"/>
+    </symbol>
+    <symbol id="icon-php" viewBox="0 0 32 32">
+        <ellipse cx="16" cy="16" rx="16" ry="10" fill="#777bb3"/>
+        <text x="15.5" y="20" fill="white" font-size="13" font-style="italic" font-weight="800" text-anchor="middle">php</text>
+    </symbol>
+    <symbol id="icon-laravel" viewBox="0 0 32 32" fill="none" stroke="#ff3c31" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M2 5 8 1.5 14 5v14l10 5-10 6L2 23Zm0 0 6 3.5L14 5M8 8.5v14L14 19m-6 3.5L14 26l10-5.5V24M14 26v4"/>
+        <path d="m14 19 5-3v-6l5.5-3.25L30 10v6l-6 3.5v1M19 10l5 3 6-3m-6 3v6.5L19 16"/>
+    </symbol>
+    <symbol id="icon-ticket" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9">
+        <path d="M4 4.5h16c1.1 0 2 .9 2 2v3a2.5 2.5 0 0 0 0 5v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3a2.5 2.5 0 0 0 0-5v-3a2 2 0 0 1 2-2Z"/>
+        <path d="M15 5v1.5m0 3V11m0 3v1.5m0 3v.5"/>
+    </symbol>
+    <symbol id="icon-printer" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9">
+        <path d="M6 8V3h12v5m0 9h2a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2m0-3h12v7H6zM18 11h1"/>
+    </symbol>
+    <symbol id="icon-html" viewBox="0 0 32 36">
+        <path fill="#e44d26" d="M0 0h32l-3 32-13 4-13-4Z"/>
+        <path fill="#f16529" d="M16 3h13l-2.5 27L16 33Z"/>
+        <path fill="#fff" d="M6 6h20l-.4 4H10.4l.4 4h14.4L24 26l-8 2.4L8 26l-.5-6h4l.3 3 4.2 1.2L20.3 23l.5-5H7Z"/>
+    </symbol>
+    <symbol id="icon-css" viewBox="0 0 32 36">
+        <path fill="#1572b6" d="M0 0h32l-3 32-13 4-13-4Z"/>
+        <path fill="#33a9dc" d="M16 3h13l-2.5 27L16 33Z"/>
+        <path fill="#fff" d="M6 6h20l-2 20-8 2.4L8 26l-.5-6h4l.3 3 4.2 1.2L20.3 23l.5-5H7l-.4-4h14.6l.4-4H6.4Z"/>
+    </symbol>
+    <symbol id="icon-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12h16m-7-7 7 7-7 7"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m4 12 5 5L20 6"/>
+    </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+    <symbol id="icon-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="icon-linkedin" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 1-1.69-1.69 1.69 1.69 0 0 1 1.69-1.69c.93 0 1.69.76 1.69 1.69 0 .94-.76 1.69-1.69 1.69m1.39 9.94v-8.37H5.5v8.37h2.77z"/></symbol>
+    <symbol id="icon-rotate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol>
+    <symbol id="icon-javascript" viewBox="0 0 24 24"><rect width="24" height="24" fill="#191a21"/><path fill="#F7DF1E" d="M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"/></symbol>
+    <symbol id="icon-react" viewBox="0 0 24 24"><path fill="#00bde9" d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"/></symbol>
+    <symbol id="icon-node" viewBox="0 0 24 24"><path fill="#5FA04E" d="M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z"/></symbol>
+    <symbol id="icon-tailwind" viewBox="0 0 24 24"><path fill="#06B6D4" d="M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"/></symbol>
+    <symbol id="icon-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5v14a9 3 0 0 0 18 0V5" /> <path d="M3 12a9 3 0 0 0 18 0" /></symbol>
+    <symbol id="icon-git" viewBox="0 0 24 24"><path fill="#F03C2E" d="M13.09 23.549a1.54 1.54 0 0 1-2.18 0L.451 13.089a1.54 1.54 0 0 1 0-2.179l7.191-7.19 2.733 2.733a1.85 1.85 0 0 0 .964 2.326v6.66a1.849 1.849 0 1 0 1.54 0V8.957l2.508 2.508a1.85 1.85 0 1 0 1.09-1.09l-2.634-2.634a1.85 1.85 0 0 0-2.378-2.377L8.73 2.63 10.91.451a1.54 1.54 0 0 1 2.179 0l10.459 10.46a1.54 1.54 0 0 1 0 2.179z"/></symbol>
+    <symbol id="icon-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7" /> <path d="M12 19V5" /></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+    <symbol id="icon-braces" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /> <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /></symbol>
+    <symbol id="icon-frontend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 9h18" /> <path d="M9 21V9" /></symbol>
+    <symbol id="icon-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
+    <symbol id="icon-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></symbol>
+    <symbol id="icon-education" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+    <symbol id="icon-instagram" viewBox="0 0 24 24" fill="currentColor"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+    <symbol id="icon-facebook" viewBox="0 0 24 24" fill="currentColor"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></symbol>
+    <symbol id="icon-brand" viewBox="0 0 48 48" fill="none"> <rect width="48" height="48" rx="13" fill="#3056ed"/> <path d="m15 16-8 8 8 8m18-16 8 8-8 8M27.5 11 20 37" stroke="#fff" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/> </symbol>
+    <symbol id="icon-whatsapp" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
+</svg>
+</body>
+</html>

@@ -12,7 +12,7 @@ test('GitHub Pages contains only public pages with working navigation and assets
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $site = 'https://'.trim(file_get_contents(base_path('CNAME'))).'/';
-    $folders = ['', 'project/', 'skills/', 'certificates/', 'about/', 'contact/', 'lab-prints/'];
+    $folders = ['', 'project/', 'skills/', 'certificates/', 'notes/', 'about/', 'contact/', 'lab-prints/'];
     $disk->assertExists(['CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'share.png']);
     foreach ($folders as $folder) {
         $html = $disk->get($folder.'index.html');
@@ -75,6 +75,28 @@ test('published certificate links encode special characters and keep the origina
     expect($skills->querySelector('main a[href="../certificates/"] [data-certificate-count]')?->textContent)->toContain('1');
 });
 
+test('notes can be opened, downloaded and sent to print from a subject folder', function (): void {
+    $pages = Storage::fake('pages');
+    $notes = Storage::fake('notes');
+    config(['portfolio.notes_path' => $notes->path(''), 'portfolio.publish_path' => $pages->path('')]);
+    Vite::useHotFile($pages->path('hot'));
+    $notes->put('Database-Systems/SQL & Joins.PDF', '%PDF-1.7');
+    $notes->put('Class.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    $notes->put('Bad.pdf', 'not a PDF');
+    $notes->put('Private.txt', 'unpublished');
+
+    $this->get(route('notes'))->assertOk()->assertSeeText(['SQL & Joins', 'Database Systems', 'Class']);
+    $this->artisan('portfolio:publish')->assertSuccessful();
+
+    $page = HTMLDocument::createFromString($pages->get('notes/index.html'));
+    expect($page->querySelectorAll('a[download]'))->toHaveCount(2);
+    expect($page->querySelector('a[download="SQL & Joins.PDF"]')?->getAttribute('href'))
+        ->toBe('./files/Database-Systems/SQL%20%26%20Joins.PDF');
+    expect($page->querySelector('a[href="../lab-prints/?note=SQL%20%26%20Joins"]'))->not->toBeNull();
+    $pages->assertExists(['notes/files/Database-Systems/SQL & Joins.PDF', 'notes/files/Class.png']);
+    $pages->assertMissing(['notes/files/Bad.pdf', 'notes/files/Private.txt']);
+});
+
 test('the hosted form waits for a server ticket without exposing a session or asking for email', function (): void {
     $disk = Storage::fake('pages');
     config([
@@ -103,7 +125,7 @@ test('the hosted form waits for a server ticket without exposing a session or as
     expect($page->querySelector('#ticket-code')?->textContent)->toBe('');
 });
 
-test('in-person publishing never claims the server received an order or collects a password', function (): void {
+test('in-person publishing isolates the device log and never claims the server received an order', function (): void {
     $disk = Storage::fake('pages');
     config(['portfolio.publish_path' => $disk->path(''), 'portfolio.online_prints' => false]);
     Vite::useHotFile($disk->path('hot'));
@@ -111,7 +133,10 @@ test('in-person publishing never claims the server received an order or collects
 
     $this->artisan('portfolio:publish')->assertSuccessful();
 
-    $disk->assertMissing('admin/index.html');
+    $disk->assertExists(['admin/index.html', 'admin/pickups/index.html']);
+    expect($disk->get('admin/index.html'))->toContain('data-pickup-log', "connect-src 'none'", 'Cloud sync is off', 'noindex,nofollow')
+        ->not->toContain('previous build', 'Owner password');
+    expect($disk->get('admin/pickups/index.html'))->toContain('href="../../lab-prints/"');
     expect($disk->get('lab-prints/index.html'))
         ->toContain('data-pickup-days="7"', 'data-offer="10"', 'This ticket stays on your device', 'Create my ticket')
         ->not->toContain('mailto:', 'Owner sign in', 'Check status', 'Book &amp; get my code');

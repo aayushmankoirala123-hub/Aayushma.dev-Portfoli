@@ -14,7 +14,7 @@ test('each portfolio page is available directly with same-tab navigation', funct
     expect($page->querySelector('header nav a[href*="#"]'))->toBeNull();
     expect($page->querySelector('a[href^="'.url('/').'"][target="_blank"]'))->toBeNull();
 
-    foreach (['home', 'project', 'skills', 'certificates', 'about', 'contact'] as $destination) {
+    foreach (['home', 'project', 'skills', 'certificates', 'notes', 'about', 'contact'] as $destination) {
         $link = $page->querySelector('header nav a[href="'.route($destination).'"]');
         expect($link)->not->toBeNull();
         expect($page->querySelector('footer nav a[href="'.route($destination).'"]'))->not->toBeNull();
@@ -29,6 +29,7 @@ test('each portfolio page is available directly with same-tab navigation', funct
     'home' => ['/', 'home', ['id="home"', 'id="tech-stack"']],
     'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="roadmap"']],
     'skills' => ['/skills', 'skills', ['id="skills"', 'id="learning"']],
+    'notes' => ['/notes', 'notes', ['id="daily-quiz"', 'id="notes"']],
     'certificates' => ['/certificates', 'certificates', ['data-certificate-count']],
     'about' => ['/about', 'about', ['id="about-title"', 'id="postcard"']],
     'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
@@ -100,7 +101,7 @@ test('search engines and social previews receive distinct page titles and matchi
     $titles = [];
     expect(public_path('share.png'))->toBeFile();
 
-    foreach (['/', '/project', '/skills', '/certificates', '/about', '/contact'] as $path) {
+    foreach (['/', '/project', '/skills', '/certificates', '/notes', '/about', '/contact'] as $path) {
         $response = $this->get($path)->assertOk();
         $page = HTMLDocument::createFromString($response->getContent());
         $canonical = $page->querySelector('link[rel="canonical"]')?->getAttribute('href');
@@ -138,6 +139,7 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
     ['/Projects', '/project'],
     ['/projects', '/project'],
     ['/Skills', '/skills'],
+    ['/Notes', '/notes'],
     ['/Certificates', '/certificates'],
     ['/Contact', '/contact'],
 ]);

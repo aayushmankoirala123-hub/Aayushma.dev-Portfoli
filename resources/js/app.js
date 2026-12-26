@@ -294,7 +294,17 @@ setupTheme();
 setupClipboard();
 document.querySelector('[data-print-ticket]')?.addEventListener('click', () => window.print());
 
-// A public ticket appears only once the online print queue confirms it.
+if (document.getElementById('notes')) {
+    import('./notes.js').catch(() => {
+        document.getElementById('note-status').textContent = 'Search is unavailable. You can still open and download the files.';
+    });
+}
+
+// A print link contains only a public note title. Never put student details in a URL.
+const noteTitle = new URLSearchParams(location.search).get('note');
+const reportTitle = document.getElementById('report');
+if (noteTitle && reportTitle && !reportTitle.value) reportTitle.value = noteTitle.slice(0, 100);
+
 const ticket = document.getElementById('pickup-ticket');
 const requestForm = document.getElementById('booking-form');
 if (requestForm) {

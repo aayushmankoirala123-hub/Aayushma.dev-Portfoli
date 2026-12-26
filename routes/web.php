@@ -19,6 +19,7 @@ Route::get('/project', function (): View {
 // Route::view is the shorter form of the GET example above.
 Route::view('/skills', 'Skills')->name('skills');
 Route::view('/certificates', 'Certificates')->name('certificates');
+Route::view('/notes', 'Notes')->name('notes');
 Route::view('/about', 'About')->name('about');
 Route::view('/contact', 'contact')->name('contact');
 
@@ -47,6 +48,6 @@ Route::prefix('lab-prints')->name('lab-prints.')->group(function (): void {
 // Keep older bookmarks working without creating duplicate pages for search engines.
 Route::permanentRedirect('/projects', '/project');
 Route::permanentRedirect('/Projects', '/project');
-foreach (['project', 'skills', 'certificates', 'about', 'contact'] as $page) {
+foreach (['project', 'skills', 'certificates', 'notes', 'about', 'contact'] as $page) {
     Route::permanentRedirect('/'.ucfirst($page), '/'.$page);
 }

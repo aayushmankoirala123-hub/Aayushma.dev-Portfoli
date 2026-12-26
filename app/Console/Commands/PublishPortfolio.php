@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Certificates;
+use App\Notes;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -23,6 +24,7 @@ class PublishPortfolio extends Command
         'project' => 'Project',
         'skills' => 'Skills',
         'certificates' => 'Certificates',
+        'notes' => 'Notes',
         'about' => 'About',
         'contact' => 'contact',
         'lab-prints.create' => 'lab-prints.online-booking',
@@ -65,14 +67,12 @@ class PublishPortfolio extends Command
             $output->put('certificates/photos/'.$photo['filename'], File::get($photo['path']));
         }
 
+        foreach (Notes::all() as $note) {
+            $output->put('notes/files/'.$note['file'], fopen($note['path'], 'rb'));
+        }
+
         $locations = [];
         foreach (self::PAGES as $name => $view) {
-            if ($name === 'admin' && ! config('portfolio.online_prints')) {
-                $output->delete('admin/index.html');
-
-                continue;
-            }
-
             $route = Route::getRoutes()->getByName($name);
             request()->setRouteResolver(fn () => $route);
             $folder = $this->folder($name);
@@ -82,6 +82,11 @@ class PublishPortfolio extends Command
                 $locations[] = '<url><loc>'.$site.$folder.'</loc></url>';
             }
         }
+
+        // Keep phone-only records accessible at a stable URL after cloud sync is enabled.
+        $output->put('admin/pickups/index.html', $this->relativeLinks(
+            view('lab-prints.online-desk', ['local' => true])->render(), 'admin/pickups/'
+        ));
 
         $output->put('sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n"
             .implode("\n", $locations)."\n</urlset>\n");

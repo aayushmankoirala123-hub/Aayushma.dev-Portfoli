@@ -46,6 +46,11 @@
 
         <div class="mt-5 text-center print:hidden">
             @include('lab-prints.partials.save', ['ticket' => null, 'title' => 'Lab print ticket'])
+            @unless ($online)
+                <button type="button" id="share-ticket" class="print-link mt-2 cursor-pointer">
+                    <x-icon name="copy" class="size-4" /> Copy ticket details
+                </button>
+            @endunless
             <p id="ticket-message" class="mt-2 text-sm font-medium text-muted empty:hidden" role="status"></p>
             <div class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-rule pt-3">
                 <button id="refresh-ticket" class="print-link cursor-pointer" type="button" @unless ($online) hidden @endunless>{{ $online ? 'Check status' : '' }}</button>

@@ -1,9 +1,12 @@
-{{-- The public HTML starts empty. The Worker checks every protected request. --}}
+@props(['local' => false])
 <x-layout>
     <x-slot:metadata>
         <title>Print dashboard | {{ config('portfolio.name') }}</title>
         <meta name="robots" content="noindex,nofollow">
         <meta name="referrer" content="same-origin">
+        @if ($local)
+            <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+        @endif
     </x-slot:metadata>
 
     <x-slot:pageHeader>
@@ -12,7 +15,7 @@
                 <x-brand />
                 <div class="flex items-center gap-2 sm:gap-5">
                     <x-theme-toggle />
-                    <button id="desk-logout" type="button" hidden class="print-link cursor-pointer">Sign out</button>
+                    <button id="desk-logout" type="button" hidden class="print-link cursor-pointer">{{ $local ? 'Lock' : 'Sign out' }}</button>
                 </div>
             </div>
         </header>
