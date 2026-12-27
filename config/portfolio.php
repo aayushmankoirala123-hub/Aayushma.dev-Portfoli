@@ -8,8 +8,8 @@ return [
     'certificate_path' => public_path('images/certificates'),
     // Only put notes that you want to share publicly in this folder.
     'notes_path' => public_path('files/notes'),
-    // Switch on only when the Cloudflare Worker and its D1 database are live.
-    'online_prints' => false,
+    // The live site uses Cloudflare D1. Set PRINTS_ONLINE=false before building for in-person tickets only.
+    'online_prints' => (bool) env('PRINTS_ONLINE', true),
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
     'description' => 'Explore web projects by Aayushman Koirala, a full-stack developer and BITM student in Nepal working with JavaScript, React, Node.js, SQL and Laravel.',
 

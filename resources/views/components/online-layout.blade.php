@@ -1,12 +1,9 @@
 @props(['local' => false])
-<x-layout>
+<x-layout :online-prints="! $local">
     <x-slot:metadata>
         <title>Print dashboard | {{ config('portfolio.name') }}</title>
         <meta name="robots" content="noindex,nofollow">
         <meta name="referrer" content="same-origin">
-        @if ($local)
-            <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
-        @endif
     </x-slot:metadata>
 
     <x-slot:pageHeader>

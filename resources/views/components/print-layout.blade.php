@@ -1,6 +1,6 @@
 @props(['title', 'owner' => false])
 
-<x-layout>
+<x-layout :online-prints="config('portfolio.static') ? config('portfolio.online_prints') : null">
     <x-slot:metadata>
         @if (config('portfolio.static'))
             <x-seo />

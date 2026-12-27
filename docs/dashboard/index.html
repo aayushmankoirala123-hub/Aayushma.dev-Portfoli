@@ -8,7 +8,6 @@
             <title>Print dashboard | Aayushman Koirala</title>
         <meta name="robots" content="noindex,nofollow">
         <meta name="referrer" content="same-origin">
-                    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 
 
     <script>
@@ -27,7 +26,9 @@
             : matchMedia('(prefers-color-scheme: dark)').matches);
     </script>
 
-    <link rel="preload" as="style" href="../build/assets/app-SBuyzh2q.css" /><link rel="modulepreload" as="script" href="../build/assets/app-HVS3NFuS.js" /><link rel="stylesheet" href="../build/assets/app-SBuyzh2q.css" /><script type="module" src="../build/assets/app-HVS3NFuS.js"></script></head>
+
+            <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+        <link rel="preload" as="style" href="../build/assets/app-SBuyzh2q.css" /><link rel="modulepreload" as="script" href="../build/assets/app-HVS3NFuS.js" /><link rel="stylesheet" href="../build/assets/app-SBuyzh2q.css" /><script type="module" src="../build/assets/app-HVS3NFuS.js"></script></head>
 <body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
         Skip to content
@@ -53,14 +54,14 @@
     <use href="#icon-sun"></use>
 </svg>
 </button>
-                    <button id="desk-logout" type="button" hidden class="print-link cursor-pointer">Lock</button>
+                    <button id="desk-logout" type="button" hidden class="print-link cursor-pointer">Sign out</button>
                 </div>
             </div>
         </header>
 
     <main id="main" tabindex="-1" class="outline-none">
         <div class="site-container grid min-h-[calc(100svh-var(--header)-5rem)] grid-cols-1 items-center py-8 sm:py-12">
-        <div id="online-desk" class="min-w-0"  data-pickup-log >
+        <div id="online-desk" class="min-w-0" >
         <div class="print-panel mx-auto max-w-md" id="desk-login">
             <div class="grid size-12 place-items-center rounded-2xl bg-wash text-accent">
                 <svg aria-hidden="true" class="shrink-0 size-6">
@@ -68,7 +69,7 @@
 </svg>
             </div>
             <h1 class="print-title mt-5">Print dashboard<span class="text-accent">.</span></h1>
-                            <p class="mt-3 text-muted">Sign in to manage pickups saved in this browser. Cloud sync is off.</p>
+                            <p class="mt-2 text-muted">Sign in to manage bookings and payments.</p>
                         <form id="owner-login" method="dialog" class="mt-6">
                 <label class="print-label" for="owner-name">Username</label>
                 <input id="owner-name" type="text" class="print-input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64">
@@ -77,12 +78,6 @@
                     <button hidden type="button" class="print-link min-h-11 cursor-pointer text-sm" data-show-password aria-controls="owner-key">Show password</button>
                 </div>
                 <input id="owner-key" type="password" autocapitalize="none" spellcheck="false" class="print-input" autocomplete="current-password" required maxlength="128">
-                                    <div id="previous-log" hidden>
-                        <label for="previous-key" class="print-label mt-4">Previous pickup log passphrase</label>
-                        <input id="previous-key" type="password" class="print-input" maxlength="128" autocomplete="off" disabled required>
-                        <p class="mt-2 text-sm text-muted">Enter your old passphrase once to keep the tickets already on this device.</p>
-                    </div>
-                    <p class="mt-3 text-sm text-muted">Use the same browser each time. Clearing its site data erases this log.</p>
                                 <button type="submit" class="print-action mt-5 w-full disabled:opacity-60" disabled>Sign in <svg aria-hidden="true" class="shrink-0 size-5">
     <use href="#icon-forward"></use>
 </svg>
@@ -104,6 +99,7 @@
  Refresh</button>
             </div>
             <p id="desk-sync" class="mt-2 text-sm text-muted"></p>
+                            <a class="print-link" href="../admin/pickups/">Open this device’s pickup log</a>
 
             <dl class="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">
                                     <div class="min-w-0 bg-card p-4 last:bg-button last:text-white sm:p-6">
@@ -124,63 +120,6 @@
                     </div>
                             </dl>
 
-                            <details id="add-booking" class="mb-5 rounded-3xl border border-rule bg-card p-5 sm:p-7">
-    <summary class="cursor-pointer text-lg font-bold text-accent">Add a ticket</summary>
-    <form method="dialog" id="add-ticket" class="mt-4" autocomplete="off">
-        <label for="paste-ticket" class="print-label">Paste a shared ticket or enter the details below</label>
-        <textarea id="paste-ticket" rows="3" maxlength="500" class="print-input py-3" placeholder="Paste the student's message here"></textarea>
-        <label for="manual-code" class="print-label mt-4">Ticket code</label>
-        <input id="manual-code" name="code" class="print-input font-mono uppercase" required maxlength="20" placeholder="XXXX-XXXX-XXXX">
-        <div class="mt-6">
-    <label for="name" class="print-label">Name or nickname</label>
-    <input id="name" name="name" class="print-input" autocomplete="given-name" placeholder="e.g. Sam"
-        value="" maxlength="40" required>
-    </div>
-<div class="mt-5">
-    <label for="report" class="print-label">Lab report title</label>
-    <input id="report" name="report" class="print-input" placeholder="e.g. Database lab 3"
-        value="" maxlength="100" required>
-    </div>
-<div class="mt-5">
-    <label for="copies" class="print-label">Number of copies</label>
-    <select id="copies" name="copies" class="print-input cursor-pointer" required>
-                    <option value="1" >
-                1 copy
-            </option>
-                    <option value="2" >
-                2 copies
-            </option>
-                    <option value="3" >
-                3 copies
-            </option>
-                    <option value="4" >
-                4 copies
-            </option>
-                    <option value="5" >
-                5 copies
-            </option>
-                    <option value="6" >
-                6 copies
-            </option>
-                    <option value="7" >
-                7 copies
-            </option>
-                    <option value="8" >
-                8 copies
-            </option>
-                    <option value="9" >
-                9 copies
-            </option>
-                    <option value="10" >
-                10 copies
-            </option>
-            </select>
-    </div>
-        <p class="mt-4 text-sm text-muted">Check the original ticket and its expiry before adding it. This log can only catch repeat codes on this device.</p>
-        <p id="import-error" class="print-error empty:hidden" role="alert"></p>
-        <button class="print-action mt-4 w-full" type="submit">Add to queue</button>
-    </form>
-</details>
                         <div class="overflow-hidden rounded-3xl border border-rule bg-card p-4 sm:p-7">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-2xl font-bold tracking-tight">Bookings</h2>
@@ -214,28 +153,6 @@
                     <button type="button" class="print-link cursor-pointer disabled:opacity-40" id="next-page">Next</button>
                 </div>
             </div>
-                            <details id="pickup-backups" class="mt-5 rounded-3xl border border-rule bg-card p-5 sm:p-7">
-                    <summary class="cursor-pointer text-lg font-bold text-accent">Backup &amp; import</summary>
-                    <p class="mt-3 max-w-prose text-sm leading-relaxed text-muted">
-                        Your pickups stay in this browser. Save an encrypted file before clearing site data or switching phones.
-                        Keep it private and use the same login to open it.
-                    </p>
-                    <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <button type="button" id="download-backup" class="print-action min-h-12 disabled:opacity-60">
-                            <svg aria-hidden="true" class="shrink-0 size-5">
-    <use href="#icon-download"></use>
-</svg>
- Save backup
-                        </button>
-                        <button type="button" id="import-backup" class="min-h-12 cursor-pointer rounded-xl border border-outline px-5 font-bold text-accent hover:border-accent disabled:opacity-60">
-                            Import backup
-                        </button>
-                        <input id="backup-file" type="file" accept=".json,application/json" hidden aria-label="Encrypted pickup backup">
-                    </div>
-                    <p class="mt-3 text-sm text-muted">Import adds missing tickets only. Existing ticket codes and payments stay unchanged.</p>
-                    <p id="backup-result" class="mt-3 text-sm font-bold text-accent empty:hidden" role="status"></p>
-                    <p id="backup-error" class="print-error empty:hidden" role="alert"></p>
-                </details>
                         <a href="../certificates/" class="mt-6 flex w-fit items-center gap-7 rounded-3xl border border-rule bg-card p-4 hover:border-accent">
                 <div class="inline-flex items-center gap-4">
     <span class="grid size-16 shrink-0 place-items-center rounded-[1.3rem] bg-[#f9f5ff] text-[#9810fa] dark:bg-[#34234e] dark:text-[#cb94ff]">

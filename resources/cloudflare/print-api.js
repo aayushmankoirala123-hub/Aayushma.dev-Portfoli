@@ -183,7 +183,8 @@ async function manage(env, action, body, now) {
 
 async function dispatch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith(base)) return fail('Not found.', 404);
+    // Only the portfolio route should accept real bookings, never a workers.dev preview.
+    if (url.hostname.endsWith('.workers.dev') || !url.pathname.startsWith(base)) return fail('Not found.', 404);
     if (request.method !== 'POST') return fail('POST required.', 405);
     if (request.headers.get('Origin') !== url.origin ||
         request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {

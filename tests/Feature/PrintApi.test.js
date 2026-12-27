@@ -6,7 +6,7 @@ import test from 'node:test';
 import offer from '../../config/lab_prints.json' with { type: 'json' };
 import api from '../../resources/cloudflare/print-api.js';
 import { printApi } from '../../resources/js/print-service.js';
-import { readOrders, transferOrders } from '../../resources/cloudflare/launch.js';
+import { dashboardBundle, readOrders, transferOrders, verifyPrintApi, zoneCredentials } from '../../resources/cloudflare/launch.js';
 
 const schema = readFileSync(new URL('../../resources/cloudflare/schema.sql', import.meta.url), 'utf8');
 const origin = 'https://portfolio.test';
@@ -236,4 +236,61 @@ test('browser requests keep owner credentials and order details on this site', a
     });
     assert.deepEqual(await printApi('login', { username: 'sample', password: 'fixture' }), { signedIn: true });
     assert.equal(transport.mock.callCount(), 1);
+});
+
+test('a limited deploy token is checked only at Cloudflare and selects the active portfolio account', async () => {
+    const token = crypto.randomUUID();
+    const id = 'a'.repeat(32);
+    const name = 'aayushmankoirala.com.np';
+    const credentials = await zoneCredentials(token, async (url, options) => {
+        assert.equal(url, 'https://api.cloudflare.com/client/v4/zones?name=' + name);
+        assert.equal(options.redirect, 'error');
+        assert.equal(options.headers.Authorization, 'Bearer ' + token);
+        return Response.json({ success: true, result: [{ name, status: 'active', account: { id } }] });
+    });
+    assert.deepEqual(credentials, { CLOUDFLARE_ACCOUNT_ID: id, CLOUDFLARE_API_TOKEN: token });
+});
+
+test('the dashboard bundle accepts same-site bookings and keeps preview domains out of the queue', async t => {
+    const source = dashboardBundle();
+    assert.doesNotMatch(source, /^import |CLOUDFLARE_API_TOKEN|dashboard-login|owner-lock/m);
+    const worker = (await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))).default;
+    const { env, signIn, send } = printDesk(t);
+    const post = site => worker.fetch(new Request(site + '/api/prints/v1/book', {
+        method: 'POST', headers: { Origin: site, 'Content-Type': 'application/json' }, body: JSON.stringify(booking()),
+    }), env);
+    assert.equal((await post('https://print.example.workers.dev')).status, 404);
+    assert.equal((await post('https://aayushmankoirala.com.np')).status, 200);
+    assert.equal((await send('list', {}, await signIn())).data.summary.active, 1);
+});
+
+test('the import checks for a private API before sending the dashboard login', async t => {
+    const { env } = printDesk(t);
+    await verifyPrintApi(1, async (url, options) => {
+        assert.equal(url, 'https://aayushmankoirala.com.np/api/prints/v1/list');
+        assert.equal(options.body, '{}');
+        assert.equal(options.redirect, 'error');
+        return api.fetch(new Request(url, options), env);
+    });
+    for (const response of [
+        new Response('<h1>Sign in</h1>'),
+        Response.json({ orders: [] }),
+        Response.json({ error: 'Sign in to open the dashboard.' }, { status: 401 }),
+        Response.json({ error: 'Sign in to open the dashboard.', orders: [] },
+            { status: 401, headers: { 'Cache-Control': 'no-store' } }),
+    ]) {
+        await assert.rejects(verifyPrintApi(1, async () => response), /stopped before sign-in/);
+    }
+});
+
+test('an inaccessible, ambiguous or incorrect zone stops deployment without revealing credentials', async () => {
+    const token = crypto.randomUUID();
+    const zone = { name: 'aayushmankoirala.com.np', status: 'active', account: { id: 'b'.repeat(32) } };
+    for (const result of [[], [zone, zone], [{ ...zone, status: 'pending' }], [{ ...zone, name: 'other.test' }],
+        [{ ...zone, account: {} }], [{ ...zone, account: { id: 'invalid' } }]]) {
+        await assert.rejects(zoneCredentials(token, async () => Response.json({ success: true, result })), /No access/);
+    }
+    await assert.rejects(zoneCredentials(token, async () => new Response(token, { status: 403 })),
+        error => error.message.includes('No access') && !error.message.includes(token));
+    await assert.rejects(zoneCredentials('invalid', () => assert.fail('Do not send malformed credentials')), /Check/);
 });

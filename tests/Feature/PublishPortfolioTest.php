@@ -46,7 +46,8 @@ test('GitHub Pages contains only public pages with working navigation and assets
     expect($disk->get('sitemap.xml'))->not->toContain('/admin/', '/dashboard/');
     $admin = $disk->get('admin/index.html');
     expect($disk->get('dashboard/index.html'))->toBe($admin);
-    expect($admin)->toContain('noindex,nofollow', 'Username', 'Password', 'href="../lab-prints/"', 'href="../admin/pickups/"')
+    expect($admin)->toContain('noindex,nofollow', 'Username', 'Password', 'href="../lab-prints/"', 'href="../admin/pickups/"',
+        "script-src 'self'", "connect-src 'self'", "form-action 'none'")
         ->not->toContain('ADMIN_DIGEST', 'ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
@@ -113,7 +114,8 @@ test('the hosted form waits for a server ticket without exposing a session or as
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $html = $disk->get('lab-prints/index.html');
-    expect($html)->toContain('15% off', 'Valid for 3 days', 'Save as image', 'Copy code', 'Print / Save PDF', 'Check status', 'Book &amp; get my code')
+    expect($html)->toContain('15% off', 'Valid for 3 days', 'Save as image', 'Copy code', 'Print / Save PDF', 'Check status', 'Book &amp; get my code',
+        "script-src 'self'", "connect-src 'self'", "form-action 'none'")
         ->not->toContain('mailto:', 'request_id', '_token', '/desk', 'Copy request');
     $page = HTMLDocument::createFromString($html);
     expect($page->querySelector('form[method="dialog"] button[disabled]'))->not->toBeNull();

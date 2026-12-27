@@ -46,7 +46,9 @@
             : matchMedia('(prefers-color-scheme: dark)').matches);
     </script>
 
-    <link rel="preload" as="style" href="../build/assets/app-SBuyzh2q.css" /><link rel="modulepreload" as="script" href="../build/assets/app-HVS3NFuS.js" /><link rel="stylesheet" href="../build/assets/app-SBuyzh2q.css" /><script type="module" src="../build/assets/app-HVS3NFuS.js"></script></head>
+
+            <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+        <link rel="preload" as="style" href="../build/assets/app-SBuyzh2q.css" /><link rel="modulepreload" as="script" href="../build/assets/app-HVS3NFuS.js" /><link rel="stylesheet" href="../build/assets/app-SBuyzh2q.css" /><script type="module" src="../build/assets/app-HVS3NFuS.js"></script></head>
 <body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
         Skip to content
@@ -182,8 +184,8 @@
         <div class="relative mx-auto w-full max-w-lg">
             <div class="tape absolute -top-3 left-1/2 h-7 w-28 -translate-x-1/2 -rotate-3" aria-hidden="true"></div>
             <form id="booking-form" method="dialog" class="print-panel pt-8 sm:p-9"
-                 data-pickup-days="7" data-offer="10" >
-                <h2 class="text-[1.7rem] font-extrabold tracking-[-.045em]">Create a ticket</h2>
+                >
+                <h2 class="text-[1.7rem] font-extrabold tracking-[-.045em]">Book a print</h2>
                 <p class="mt-1 text-sm text-muted">Valid for 7 days · Pay at pickup</p>
                 <div class="mt-6">
     <label for="name" class="print-label">Name or nickname</label>
@@ -232,13 +234,13 @@
     </div>
 
                 <p class="mt-5 text-sm leading-relaxed text-muted">
-                                            This ticket stays on your device. Show it to me in class to place your order.
+                                            Your nickname, report title and copies go to Aayushman’s private print queue.
                                     </p>
                 <button type="submit" class="print-action mt-5 w-full disabled:cursor-wait disabled:opacity-60" disabled>
                     <svg aria-hidden="true" class="shrink-0 size-5 -rotate-12">
     <use href="#icon-ticket"></use>
 </svg>
- <span>Create my ticket</span>
+ <span>Book &amp; get my code</span>
                 </button>
                 <p id="booking-error" role="alert" class="print-error empty:hidden"></p>
                 <noscript><p class="print-error">Enable JavaScript to book a print.</p></noscript>
@@ -340,16 +342,10 @@
         <img class="mt-3 w-full rounded-2xl" alt="Saveable copy of the lab print ticket above">
     </details>
 </div>
-                            <button type="button" id="share-ticket" class="print-link mt-2 cursor-pointer">
-                    <svg aria-hidden="true" class="shrink-0 size-4">
-    <use href="#icon-copy"></use>
-</svg>
- Copy ticket details
-                </button>
                         <p id="ticket-message" class="mt-2 text-sm font-medium text-muted empty:hidden" role="status"></p>
             <div class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-rule pt-3">
-                <button id="refresh-ticket" class="print-link cursor-pointer" type="button"  hidden ></button>
-                <button id="new-booking" class="print-link cursor-pointer" type="button">Create another</button>
+                <button id="refresh-ticket" class="print-link cursor-pointer" type="button" >Check status</button>
+                <button id="new-booking" class="print-link cursor-pointer" type="button">Book another</button>
                 <button id="forget-ticket" class="print-link cursor-pointer text-muted" type="button">Forget on this device</button>
             </div>
         </div>
@@ -359,7 +355,7 @@
 
             <footer class="site-container flex min-h-19 flex-wrap items-center justify-between gap-x-4 border-t border-rule text-sm font-semibold text-muted print:hidden">
             <a class="py-3 hover:text-accent" href="../contact/">Contact Aayushman</a>
-                                                <a class="py-3 hover:text-accent" href="../">Back to portfolio</a>
+                                                <a class="py-3 hover:text-accent" href="../dashboard/">Owner sign in</a>
                                     </footer>
         <svg aria-hidden="true" width="0" height="0" class="absolute" xmlns="http://www.w3.org/2000/svg">
     <symbol id="icon-certificate" viewBox="0 0 32 40" fill="currentColor">

@@ -28,6 +28,10 @@
             : matchMedia('(prefers-color-scheme: dark)').matches);
     </script>
 
+    {{-- GitHub Pages ignores _headers. After the theme bootstrap, allow only our own print scripts. --}}
+    @isset($onlinePrints)
+        <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src '{{ $onlinePrints ? 'self' : 'none' }}'; form-action 'none'; base-uri 'none'; object-src 'none'">
+    @endisset
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
