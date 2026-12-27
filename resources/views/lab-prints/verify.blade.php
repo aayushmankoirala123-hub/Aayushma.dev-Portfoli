@@ -13,6 +13,7 @@
         <form method="POST" action="{{ route('lab-prints.redeem') }}" class="mt-5">
             @csrf
             <input type="hidden" name="code" value="{{ $ticket->code }}">
+            <input type="hidden" name="ticket_name" value="{{ $ticket->name }}">
             <input type="hidden" name="price" value="{{ $price }}">
             <button class="print-action w-full"><x-icon name="check" class="size-5" /> Mark paid &amp; redeem</button>
         </form>

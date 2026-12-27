@@ -76,7 +76,7 @@ describe('accepting a request from the hosted site', function (): void {
         $this->get(route('lab-prints.desk'))->assertOk()
             ->assertSee(['Import request', 'Sam <K>', 'SQL: <b>Lab 3</b>'])
             ->assertDontSeeHtml(['Sam <K>', '<b>Lab 3</b>']);
-        $pickup = ['code' => 'AABB-0123-CDEF', 'price' => 137];
+        $pickup = ['code' => 'AABB-0123-CDEF', 'ticket_name' => $ticket->name, 'price' => 137];
         $this->post(route('lab-prints.verify'), $pickup)->assertOk()->assertSee(['Rs. 20.55', 'Rs. 116.45']);
         $this->post(route('lab-prints.redeem'), $pickup)->assertSessionHas('receipt_id', $ticket->id);
         $this->post(route('lab-prints.redeem'), $pickup)->assertSessionHasErrors('code');

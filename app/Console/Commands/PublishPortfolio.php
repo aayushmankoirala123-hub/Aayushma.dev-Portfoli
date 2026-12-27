@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Certificates;
-use App\Notes;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -24,7 +23,6 @@ class PublishPortfolio extends Command
         'project' => 'Project',
         'skills' => 'Skills',
         'certificates' => 'Certificates',
-        'notes' => 'Notes',
         'about' => 'About',
         'contact' => 'contact',
         'lab-prints.create' => 'lab-prints.online-booking',
@@ -90,10 +88,6 @@ class PublishPortfolio extends Command
 
         foreach (Certificates::photos() as $photo) {
             $output->put('certificates/photos/'.$photo['filename'], File::get($photo['path']));
-        }
-
-        foreach (Notes::all() as $note) {
-            $output->put('notes/files/'.$note['file'], fopen($note['path'], 'rb'));
         }
 
         $locations = [];

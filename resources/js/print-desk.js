@@ -1,4 +1,5 @@
 import { nepalTime, printApi as cloudApi, rupees } from './print-service.js';
+import { checkTicket, pastedTicket } from './ticket-check.js';
 
 export async function setupDesk() {
     const get = id => document.getElementById(id);
@@ -160,17 +161,55 @@ export async function setupDesk() {
 
     function openDialog(action, order) {
         if (changing) return;
-        selection = { action, order };
+        const checking = action === 'redeem';
+        selection = { action: checking ? 'verify' : action, order };
         confirm.reset();
         get('action-error').textContent = '';
-        get('action-title').textContent = { redeem: 'Ticket pickup', cancel: 'Cancel booking?', receipt: 'Payment details' }[action];
-        get('action-order').textContent = order.name + ' · ' + order.report + ' · ' + order.copies +
-            (order.copies === 1 ? ' copy' : ' copies') + (action === 'cancel' ? '. This will invalidate the ticket.' : '');
-        get('pickup-fields').disabled = get('pickup-fields').hidden = action !== 'redeem';
-        get('apply-action').textContent = { redeem: 'Confirm payment', cancel: 'Cancel this booking', receipt: 'Close' }[action];
-        updateTotals();
+        get('action-title').textContent = { redeem: 'Check ticket', cancel: 'Cancel booking?', receipt: 'Payment details' }[action];
+        get('action-order').textContent = order
+            ? order.name + ' · ' + order.report + ' · ' + order.copies +
+                (order.copies === 1 ? ' copy' : ' copies') + (action === 'cancel' ? '. This will invalidate the ticket.' : '')
+            : 'Check the name and code before collecting payment.';
+        get('check-fields').disabled = get('check-fields').hidden = !checking;
+        get('pickup-fields').disabled = get('pickup-fields').hidden = true;
+        get('apply-action').textContent = { redeem: 'Check ticket', cancel: 'Cancel this booking', receipt: 'Close' }[action];
+        get('apply-action').disabled = false;
+        get('amounts').hidden = true;
+        if (action === 'receipt') updateTotals();
         dialog.showModal();
-        if (action === 'redeem') get('pickup-code').focus();
+        if (checking) get('pickup-code').focus();
+    }
+
+    async function verify(current) {
+        const button = get('apply-action');
+        if (button.disabled) return;
+        button.disabled = true;
+        get('check-fields').disabled = true;
+        get('action-error').textContent = '';
+        button.textContent = 'Checking…';
+        try {
+            const { order, code } = await checkTicket(printApi, get('pickup-code').value, get('pickup-name').value, current.order?.id);
+            if (current !== selection || !dialog.open) return;
+            selection = { action: 'redeem', order, code };
+            get('action-title').textContent = 'Name and code match';
+            get('action-order').textContent = order.name + ' · ' + order.report + ' · ' + order.copies +
+                (order.copies === 1 ? ' copy' : ' copies') + '. Unused. Collect payment before confirming.';
+            get('check-fields').hidden = true;
+            get('pickup-fields').disabled = get('pickup-fields').hidden = false;
+            button.textContent = 'Confirm payment';
+            button.disabled = false;
+            get('pickup-price').focus();
+        } catch (err) {
+            if (current !== selection || !dialog.open) return;
+            if (err.status === 401) {
+                signedIn(false);
+                error.textContent = err.message;
+                return;
+            }
+            get('action-error').textContent = err.message;
+            get('check-fields').disabled = button.disabled = false;
+            button.textContent = 'Check ticket';
+        }
     }
 
     async function change(action, order) {
@@ -180,7 +219,8 @@ export async function setupDesk() {
         updating = false;
         const data = { id: order.id };
         if (action === 'redeem') {
-            data.code = get('pickup-code').value;
+            data.code = selection.code;
+            data.name = order.name;
             data.price = get('pickup-price').valueAsNumber;
         }
         get('apply-action').disabled = logout.disabled = true;
@@ -338,10 +378,25 @@ export async function setupDesk() {
         error.textContent = '';
         ownerEvents?.postMessage('logout');
     });
+    get('check-ticket').addEventListener('click', () => openDialog('redeem'));
+    get('pickup-code').addEventListener('paste', event => {
+        const ticket = pastedTicket(event.clipboardData.getData('text'));
+        if (!ticket) return;
+        event.preventDefault();
+        get('pickup-code').value = ticket.code;
+        get('pickup-name').value = ticket.name;
+    });
+    dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        confirm.reset();
+        selection = null;
+        get('action-order').textContent = get('action-error').textContent = '';
+    });
     get('pickup-price').addEventListener('input', updateTotals);
     get('close-action').addEventListener('click', () => dialog.close());
     confirm.addEventListener('submit', event => {
         event.preventDefault();
+        if (selection.action === 'verify') return verify(selection);
         if (selection.action === 'receipt') dialog.close();
         else change(selection.action, selection.order);
     });

@@ -28,7 +28,7 @@
 
 
             <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
-        <link rel="preload" as="style" href="../build/assets/app-SBuyzh2q.css" /><link rel="modulepreload" as="script" href="../build/assets/app-HVS3NFuS.js" /><link rel="stylesheet" href="../build/assets/app-SBuyzh2q.css" /><script type="module" src="../build/assets/app-HVS3NFuS.js"></script></head>
+        <link rel="preload" as="style" href="../build/assets/app-DLonrLuu.css" /><link rel="modulepreload" as="script" href="../build/assets/app-BcnpXIp-.js" /><link rel="stylesheet" href="../build/assets/app-DLonrLuu.css" /><script type="module" src="../build/assets/app-BcnpXIp-.js"></script></head>
 <body class="bg-paper font-sans text-ink antialiased selection:bg-marker selection:text-[#141927] motion-safe:transition-colors">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-ink focus:px-5 focus:py-3 focus:text-paper">
         Skip to content
@@ -120,6 +120,19 @@
                     </div>
                             </dl>
 
+            <div class="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-rule bg-card p-5">
+                <button type="button" id="check-ticket" class="print-action">
+                    <svg aria-hidden="true" class="shrink-0 size-5">
+    <use href="#icon-ticket"></use>
+</svg>
+ Check a ticket
+                </button>
+                <p class="min-w-0 flex-1 basis-56 text-sm leading-relaxed text-muted">
+                    Checks all booking tabs without taking payment.
+                    A copied image can match a real ticket. Confirm who’s collecting it in person.
+                </p>
+            </div>
+
                         <div class="overflow-hidden rounded-3xl border border-rule bg-card p-4 sm:p-7">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-2xl font-bold tracking-tight">Bookings</h2>
@@ -198,11 +211,16 @@
 </svg>
                     </button>
                 </div>
-                <p id="action-order" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
-                <fieldset id="pickup-fields" class="mt-5">
+                <p id="action-order" role="status" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
+                <fieldset id="check-fields" class="mt-5">
                     <label class="print-label" for="pickup-code">Student’s ticket code</label>
                     <input id="pickup-code" class="print-input font-mono uppercase" placeholder="XXXX-XXXX-XXXX" required autocomplete="off" maxlength="20">
-                    <label class="print-label mt-4" for="pickup-price">Original total for all copies (NPR)</label>
+                    <p class="mt-1 text-sm text-muted">You can paste the WhatsApp ticket here to fill both fields.</p>
+                    <label class="print-label mt-4" for="pickup-name">Name or nickname on the ticket</label>
+                    <input id="pickup-name" class="print-input" required autocomplete="off" maxlength="40">
+                </fieldset>
+                <fieldset id="pickup-fields" class="mt-5">
+                    <label class="print-label" for="pickup-price">Original total for all copies (NPR)</label>
                     <input id="pickup-price" class="print-input" type="number" min="1" max="100000" required inputmode="numeric" placeholder="Whole rupees">
                 </fieldset>
                 <dl id="amounts" class="mt-4 space-y-2 rounded-2xl bg-wash p-4 text-sm tabular-nums" hidden>

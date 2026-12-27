@@ -12,7 +12,7 @@ test('GitHub Pages contains only public pages with working navigation and assets
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $site = 'https://'.trim(file_get_contents(base_path('CNAME'))).'/';
-    $folders = ['', 'project/', 'skills/', 'certificates/', 'notes/', 'about/', 'contact/', 'lab-prints/'];
+    $folders = ['', 'project/', 'skills/', 'certificates/', 'about/', 'contact/', 'lab-prints/'];
     $disk->assertExists(['CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'share.png']);
     foreach ($folders as $folder) {
         $html = $disk->get($folder.'index.html');
@@ -51,6 +51,8 @@ test('GitHub Pages contains only public pages with working navigation and assets
         ->not->toContain('ADMIN_DIGEST', 'ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
+    expect($dashboard->querySelector('#desk-content[hidden] #check-ticket'))->not->toBeNull();
+    expect($dashboard->querySelector('#check-fields #pickup-name[required]'))->not->toBeNull();
     expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
     expect($dashboard->querySelector('#pickup-backups'))->toBeNull();
     expect($dashboard->querySelector('input[type="password"]')?->hasAttribute('value'))->toBeFalse();
@@ -78,7 +80,7 @@ test('published certificate links encode special characters and keep the origina
     expect($skills->querySelector('main a[href="../certificates/"] [data-certificate-count]')?->textContent)->toContain('1');
 });
 
-test('notes can be opened, downloaded and sent to print from a subject folder', function (): void {
+test('retired notes routes and files stay out of the site without deleting stored files', function (): void {
     $pages = Storage::fake('pages');
     $notes = Storage::fake('notes');
     config(['portfolio.notes_path' => $notes->path(''), 'portfolio.publish_path' => $pages->path('')]);
@@ -88,15 +90,14 @@ test('notes can be opened, downloaded and sent to print from a subject folder', 
     $notes->put('Bad.pdf', 'not a PDF');
     $notes->put('Private.txt', 'unpublished');
 
-    $this->get(route('notes'))->assertOk()->assertSeeText(['SQL & Joins', 'Database Systems', 'Class']);
+    $this->get('/notes')->assertNotFound();
+    $this->get('/Notes')->assertNotFound();
     $this->artisan('portfolio:publish')->assertSuccessful();
 
-    $page = HTMLDocument::createFromString($pages->get('notes/index.html'));
-    expect($page->querySelectorAll('a[download]'))->toHaveCount(2);
-    expect($page->querySelector('a[download="SQL & Joins.PDF"]')?->getAttribute('href'))
-        ->toBe('./files/Database-Systems/SQL%20%26%20Joins.PDF');
-    expect($page->querySelector('a[href="../lab-prints/?note=SQL%20%26%20Joins"]'))->not->toBeNull();
-    $pages->assertExists(['notes/files/Database-Systems/SQL & Joins.PDF', 'notes/files/Class.png']);
+    $notes->assertExists(['Database-Systems/SQL & Joins.PDF', 'Class.png']);
+    expect($pages->get('sitemap.xml'))->not->toContain('/notes/');
+    expect($pages->get('index.html'))->not->toContain('/notes/', 'daily-quiz');
+    $pages->assertMissing(['notes/index.html', 'notes/files/Database-Systems/SQL & Joins.PDF', 'notes/files/Class.png']);
     $pages->assertMissing(['notes/files/Bad.pdf', 'notes/files/Private.txt']);
 });
 
@@ -123,7 +124,8 @@ test('the hosted form waits for a server ticket without exposing a session or as
     expect($page->querySelectorAll('form select[name="copies"] option'))->toHaveCount(4);
     expect($page->querySelector('form [name="name"][required]')?->getAttribute('maxlength'))->toBe('40');
     expect($page->querySelector('form [name="report"][required]')?->getAttribute('maxlength'))->toBe('100');
-    expect($page->querySelector('#online-ticket[hidden]'))->not->toBeNull();
+    expect($page->querySelector('#online-ticket[hidden] #whatsapp-ticket'))->not->toBeNull();
+    expect($html)->not->toContain('wa.me/', 'api.whatsapp.com');
     expect($page->querySelector('[data-payment][hidden]'))->not->toBeNull();
     expect($page->querySelector('[data-pickup-days]'))->toBeNull();
     expect($page->querySelector('#ticket-code')?->textContent)->toBe('');

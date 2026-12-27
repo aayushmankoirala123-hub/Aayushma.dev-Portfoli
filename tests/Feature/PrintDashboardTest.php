@@ -123,7 +123,7 @@ describe('owner dashboard', function (): void {
         $receipt = route('lab-prints.receipt', $ticket);
         $this->get($receipt)->assertNotFound();
 
-        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'price' => 137])
+        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'ticket_name' => $ticket->name, 'price' => 137])
             ->assertRedirectToRoute('lab-prints.desk')->assertSessionHas('receipt_id', $ticket->id);
         $this->get(route('lab-prints.desk'))->assertOk()->assertSee(['View receipt', $receipt]);
         $this->travel(8)->days();

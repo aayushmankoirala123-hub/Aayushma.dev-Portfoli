@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PrintDeskController extends Controller
 {
@@ -105,7 +106,7 @@ class PrintDeskController extends Controller
         if ($walkIn) {
             return to_route('lab-prints.desk')
                 ->with('success', "Added {$ticket->name}. Enter the original price to check the discount.")
-                ->withInput(['code' => $ticket->displayCode()]);
+                ->withInput(['code' => $ticket->displayCode(), 'ticket_name' => $ticket->name]);
         }
 
         return to_route('lab-prints.desk')
@@ -148,16 +149,27 @@ class PrintDeskController extends Controller
         ]);
     }
 
+    private function matchingTicket(CheckLabPrintRequest $request): ?LabPrint
+    {
+        $ticket = LabPrint::query()->where('code', $request->validated('code'))->first();
+
+        if ($ticket && Str::lower(Str::squish($ticket->name)) === Str::lower(Str::squish($request->validated('ticket_name')))) {
+            return $ticket;
+        }
+
+        return null;
+    }
+
     /** Show the price breakdown before taking payment. This step changes nothing. */
     public function verify(CheckLabPrintRequest $request): View|RedirectResponse
     {
-        $ticket = LabPrint::query()->where('code', $request->validated('code'))->first();
+        $ticket = $this->matchingTicket($request);
 
         if (! $ticket || $ticket->status() !== 'Active') {
             $message = match ($ticket?->status()) {
                 'Expired' => 'This ticket has expired. Ask the student to book again.',
                 'Redeemed' => 'This ticket has already been redeemed.',
-                default => 'Ticket not found. Check the code and try again.',
+                default => 'No matching ticket. Check the code and name.',
             };
 
             return to_route('lab-prints.desk')->withErrors(['code' => $message])->withInput();
@@ -179,18 +191,23 @@ class PrintDeskController extends Controller
     public function redeem(CheckLabPrintRequest $request): RedirectResponse
     {
         $price = $request->integer('price');
-        $code = $request->validated('code');
-        $now = now();
+        $match = $this->matchingTicket($request);
+        if (! $match) {
+            return to_route('lab-prints.desk')->withErrors(['code' => 'No matching ticket. Check the code and name.']);
+        }
 
+        $now = now();
         $updated = $this->activeBookings()
-            ->where('code', $code)
+            ->whereKey($match->id)
+            ->where('code', $match->code)
+            ->where('name', $match->name)
             ->update(['price_rupees' => $price, 'redeemed_at' => $now]);
 
         if ($updated !== 1) {
             return to_route('lab-prints.desk')->withErrors(['code' => 'Ticket missing, expired or already redeemed.']);
         }
 
-        $ticket = LabPrint::query()->where('code', $code)->firstOrFail();
+        $ticket = $match->refresh();
         $due = $ticket->totals($price)['due'];
 
         return to_route('lab-prints.desk')

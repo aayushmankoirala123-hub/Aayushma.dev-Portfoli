@@ -294,18 +294,15 @@ setupTheme();
 setupClipboard();
 document.querySelector('[data-print-ticket]')?.addEventListener('click', () => window.print());
 
-if (document.getElementById('notes')) {
-    import('./notes.js').catch(() => {
-        document.getElementById('note-status').textContent = 'Search is unavailable. You can still open and download the files.';
-    });
-}
-
-// A print link contains only a public note title. Never put student details in a URL.
-const noteTitle = new URLSearchParams(location.search).get('note');
-const reportTitle = document.getElementById('report');
-if (noteTitle && reportTitle && !reportTitle.value) reportTitle.value = noteTitle.slice(0, 100);
-
 const ticket = document.getElementById('pickup-ticket');
+document.getElementById('whatsapp-ticket')?.addEventListener('click', () => {
+    const code = ticket.querySelector('#ticket-code').textContent.trim();
+    const name = ticket.querySelector('[data-name]').textContent.trim();
+    if (!code || !name || document.getElementById('ticket-share').hidden) return;
+    const text = 'Ticket: ' + code + '\nName: ' + name;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+});
+
 const requestForm = document.getElementById('booking-form');
 if (requestForm) {
     import('./print-request.js').then(({ setupPrintRequest }) => setupPrintRequest(requestForm, ticket))

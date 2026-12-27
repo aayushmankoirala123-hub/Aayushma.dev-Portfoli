@@ -6,8 +6,6 @@ return [
     'name' => 'Aayushman Koirala',
     // Add public JPG, PNG or WebP photos here. The file name becomes the caption.
     'certificate_path' => public_path('images/certificates'),
-    // Only put notes that you want to share publicly in this folder.
-    'notes_path' => public_path('files/notes'),
     // The live site uses Cloudflare D1. Set PRINTS_ONLINE=false before building for in-person tickets only.
     'online_prints' => (bool) env('PRINTS_ONLINE', true),
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
@@ -23,26 +21,18 @@ return [
         'Facebook' => 'https://www.facebook.com/aayushman.koirala',
     ],
 
-    // Optional. Enter a public number with the country code, using digits only.
-    'whatsapp' => '',
-
     // These keys are the names in routes/web.php, shared by the header and footer.
     'navigation' => [
         'home' => 'Home',
         'project' => 'Projects',
         'skills' => 'Skills',
         'certificates' => 'Certificates',
-        'notes' => 'Notes',
         'about' => 'About',
         'contact' => 'Contact',
     ],
 
     // Each public page gets its own search and social preview.
     'pages' => [
-        'notes' => [
-            'title' => 'Free Class Notes & Daily Quiz | Aayushman Koirala',
-            'description' => 'Practice a daily web development question, browse class notes by subject and download PDFs and images for free.',
-        ],
         'certificates' => [
             'title' => 'Certificates | Aayushman Koirala',
             'description' => 'Explore Aayushman Koirala’s certificates and the development skills behind his projects.',
@@ -53,7 +43,7 @@ return [
         ],
         'project' => [
             'title' => 'Web Development Projects | Aayushman Koirala',
-            'description' => 'Explore Aayushman’s Laravel lab print booking system and portfolio. Read how each project works, which tools he used and what he learned.',
+            'description' => 'Explore Aayushman’s Laravel portfolio, lab print booking system and open-source HTML projects on GitHub.',
         ],
         'skills' => [
             'title' => 'Full-Stack Development Skills | Aayushman Koirala',

@@ -57,6 +57,16 @@
                 @endforeach
             </dl>
 
+            <div class="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-rule bg-card p-5">
+                <button type="button" id="check-ticket" class="print-action">
+                    <x-icon name="ticket" class="size-5" /> Check a ticket
+                </button>
+                <p class="min-w-0 flex-1 basis-56 text-sm leading-relaxed text-muted">
+                    {{ $local ? 'Checks only tickets saved on this device.' : 'Checks all booking tabs without taking payment.' }}
+                    A copied image can match a real ticket. Confirm who’s collecting it in person.
+                </p>
+            </div>
+
             @if ($local)
                 @include('lab-prints.partials.pickup-entry')
             @endif
@@ -137,11 +147,16 @@
                         <x-icon name="close" class="size-5" />
                     </button>
                 </div>
-                <p id="action-order" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
-                <fieldset id="pickup-fields" class="mt-5">
+                <p id="action-order" role="status" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
+                <fieldset id="check-fields" class="mt-5">
                     <label class="print-label" for="pickup-code">Student’s ticket code</label>
                     <input id="pickup-code" class="print-input font-mono uppercase" placeholder="XXXX-XXXX-XXXX" required autocomplete="off" maxlength="20">
-                    <label class="print-label mt-4" for="pickup-price">Original total for all copies (NPR)</label>
+                    <p class="mt-1 text-sm text-muted">You can paste the WhatsApp ticket here to fill both fields.</p>
+                    <label class="print-label mt-4" for="pickup-name">Name or nickname on the ticket</label>
+                    <input id="pickup-name" class="print-input" required autocomplete="off" maxlength="40">
+                </fieldset>
+                <fieldset id="pickup-fields" class="mt-5">
+                    <label class="print-label" for="pickup-price">Original total for all copies (NPR)</label>
                     <input id="pickup-price" class="print-input" type="number" min="1" max="100000" required inputmode="numeric" placeholder="Whole rupees">
                 </fieldset>
                 <dl id="amounts" class="mt-4 space-y-2 rounded-2xl bg-wash p-4 text-sm tabular-nums" hidden>

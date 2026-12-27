@@ -9,6 +9,14 @@
         <button type="button" class="print-link cursor-pointer" data-copy="{{ $ticket?->displayCode() }}" data-copied="Ticket code copied.">
             <x-icon name="copy" class="size-4" /> Copy code
         </button>
+        <div id="ticket-share" class="w-full">
+            <button type="button" id="whatsapp-ticket" class="print-link cursor-pointer" aria-describedby="share-privacy">
+                <x-icon name="whatsapp" class="size-5" /> Share via WhatsApp
+            </button>
+            <p id="share-privacy" class="mx-auto max-w-sm text-sm text-muted">
+                Optional. Opens WhatsApp with your name and ticket code. Choose a trusted chat and review before sending.
+            </p>
+        </div>
         <span id="copy-status" class="w-full text-sm text-muted empty:hidden" role="status"></span>
     @endif
 </div>

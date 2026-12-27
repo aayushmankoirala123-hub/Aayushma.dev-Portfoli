@@ -38,6 +38,29 @@
             </div>
         </article>
 
+        <section aria-labelledby="github-projects" class="mt-12 border-t border-rule pt-10">
+            <h2 id="github-projects" class="text-3xl font-bold tracking-tight">More on GitHub</h2>
+            @php
+                $repositories = [
+                    'Bitm-3rd-sem-WEB-1-LAB-WORK' => ['BITM Web Technology I', 'HTML exercises for third-semester students, from the structure of a page to building tables.'],
+                    'basic-website-demo' => ['MUSAR watch showcase', 'A responsive product page that takes visitors through the watch design and three models in the collection.'],
+                    'My-portfoli-by-hand' => ['Hand-built portfolio', 'An HTML portfolio with a developer introduction and a grid of project previews.'],
+                ];
+            @endphp
+            <div class="mt-6 grid gap-5 md:grid-cols-3">
+                @foreach ($repositories as $repo => [$title, $description])
+                    <article class="flex flex-col gap-3 rounded-3xl border border-rule bg-card p-6">
+                        <x-icon name="github" class="size-6 text-accent" />
+                        <h3 class="text-xl font-bold tracking-tight">{{ $title }}</h3>
+                        <p class="grow leading-relaxed text-muted">{{ $description }}</p>
+                        <a href="{{ config('portfolio.social.GitHub') }}/{{ $repo }}" target="_blank" rel="noopener noreferrer" class="print-link">
+                            View source<span class="sr-only"> for {{ $title }}</span> <x-icon name="external" class="size-4" />
+                        </a>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+
         <div id="roadmap" tabindex="-1" class="mt-12 scroll-mt-6 rounded-[1.4rem] border border-rule bg-card px-6 py-7 outline-none sm:px-8 sm:py-8">
             {{-- Planned projects. Edit or duplicate the list items below. --}}
             <h2 class="text-2xl font-bold tracking-tight">Project roadmap</h2>

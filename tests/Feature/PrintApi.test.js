@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkTicket, pastedTicket } from '../../resources/js/ticket-check.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -106,6 +107,33 @@ test('only the owner can manage orders and sign-out revokes the session', async 
     assert.equal((await send('list', {}, other)).status, 401);
 });
 
+test('a pasted ticket fills only the code and name', () => {
+    assert.deepEqual(pastedTicket('Ticket: 0123-4567-ABCD\r\nName: Sample'), { code: '0123-4567-ABCD', name: 'Sample' });
+    assert.equal(pastedTicket('Ticket: 0123-4567-ABCD'), null);
+    assert.equal(pastedTicket('Ticket: 0123-4567-ABCD\nName: First\nName: Second'), null);
+});
+
+test('a read-only owner check requires the right code and name even if a report contains the code', async t => {
+    const { send, signIn } = printDesk(t);
+    const cookie = await signIn();
+    const request = async (action, body) => {
+        assert.equal(action, 'list');
+        return (await send(action, body, cookie)).data;
+    };
+    const { data: { order } } = await send('book', { ...booking(), name: 'Test User', report: 'Lab 0000-0000-0000' });
+    await assert.rejects(checkTicket(request, 'bad', order.name), /12 characters/);
+    await assert.rejects(checkTicket(request, '000000000000', order.name), /not found/);
+    await assert.rejects(checkTicket(request, order.code, 'Different'), /does not match/);
+    await assert.rejects(checkTicket(request, order.code, order.name, order.id + 1), /different booking/);
+    const match = await checkTicket(request, order.code.toLowerCase(), ' test   user ');
+    assert.equal(match.order.id, order.id);
+    assert.equal(match.order.paid, null);
+    await send('ready', { id: order.id }, cookie);
+    assert.ok((await checkTicket(request, order.code, order.name)).order.ready);
+    await send('redeem', { id: order.id, name: order.name, code: order.code, price: 100 }, cookie);
+    await assert.rejects(checkTicket(request, order.code, order.name), /Already redeemed/);
+});
+
 test('ready, undo and payment update the student view, and only one payment can succeed', async t => {
     const { send, signIn } = printDesk(t);
     const cookie = await signIn();
@@ -120,11 +148,13 @@ test('ready, undo and payment update the student view, and only one payment can 
     assert.equal(ready.orders[0].id, id);
     assert.equal((await send('undo', { id }, cookie)).data.order.ready, null);
     const wrong = (code[0] === 'A' ? 'B' : 'A') + code.slice(1);
-    assert.equal((await send('redeem', { id, code: wrong, price: 137 }, cookie)).status, 409);
+    assert.equal((await send('redeem', { id, name: order.name, code: wrong, price: 137 }, cookie)).status, 409);
     for (const price of [0, 1.5, 100001]) {
-        assert.equal((await send('redeem', { id, code, price }, cookie)).status, 400);
+        assert.equal((await send('redeem', { id, code, name: order.name, price }, cookie)).status, 400);
     }
-    const pickup = { id, code: code.toLowerCase().match(/.{4}/g).join('-'), price: 137 };
+    assert.equal((await send('redeem', { id, code, price: 137 }, cookie)).status, 400);
+    assert.equal((await send('redeem', { id, code, name: 'Mismatch', price: 137 }, cookie)).status, 409);
+    const pickup = { id, name: order.name, code: code.toLowerCase().match(/.{4}/g).join('-'), price: 137 };
     const results = await Promise.all([send('redeem', pickup, cookie), send('redeem', pickup, cookie)]);
     assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
     assert.equal((await send('cancel', { id }, cookie)).status, 409);
@@ -139,12 +169,14 @@ test('cancelled and expired tickets stay out of the queue and cannot be redeemed
     const { send, signIn, db } = printDesk(t);
     const cookie = await signIn();
     for (const filter of ['cancelled', 'expired']) {
-        const { data: { order: { id, code } } } = await send('book', booking());
+        const { data: { order: { id, code, name } } } = await send('book', booking());
         if (filter === 'cancelled') assert.equal((await send('cancel', { id }, cookie)).status, 200);
         else db.prepare('UPDATE print_orders SET expires = 0 WHERE id = ?').run(id);
         assert.equal((await send('list', { filter }, cookie)).data.orders[0].id, id);
         assert.equal((await send('ready', { id }, cookie)).status, 409);
-        assert.equal((await send('redeem', { id, code, price: 100 }, cookie)).status, 409);
+        const request = async (action, body) => (await send(action, body, cookie)).data;
+        await assert.rejects(checkTicket(request, code, name), new RegExp(filter));
+        assert.equal((await send('redeem', { id, code, name, price: 100 }, cookie)).status, 409);
     }
     assert.equal((await send('list', {}, cookie)).data.orders.length, 0);
 });
@@ -187,7 +219,7 @@ test('only an owner can import a Laravel order and a second import cannot revers
     const list = (await send('list', {}, cookie)).data;
     assert.equal(list.summary.active, 1);
     assert.equal(list.orders[0].report, order.report);
-    assert.equal((await send('redeem', { id: list.orders[0].id, code: order.code, price: 120 }, cookie)).status, 200);
+    assert.equal((await send('redeem', { id: list.orders[0].id, name: order.name, code: order.code, price: 120 }, cookie)).status, 200);
     assert.deepEqual((await send('import', order, cookie)).data, { added: false });
     assert.equal((await send('import', { ...order, report: 'Different' }, cookie)).status, 409);
     const earlier = { ...order, code: 'FFEE00112233', price: 80, paid: created + 60, ready: created + 30 };

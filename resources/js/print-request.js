@@ -62,6 +62,8 @@ export function setupPrintRequest(form, ticket) {
         }
         copy.dataset.copy = code;
         copy.hidden = Boolean(order.paid || order.cancelled || order.expires <= now);
+        get('ticket-share').hidden = copy.hidden;
+        if (inPerson) get('share-ticket').hidden = copy.hidden;
         get('copy-status').textContent = '';
         ticket.dataset.kind = order.paid ? 'receipt' : 'ticket';
         ticket.querySelector('[data-ticket-title]').textContent = 'Lab print ' + ticket.dataset.kind;
@@ -174,6 +176,7 @@ export function setupPrintRequest(form, ticket) {
         error.textContent = '';
         clearTicketImage();
         ticket.querySelectorAll('dd, #ticket-code, [data-status], [data-date]').forEach(el => { el.textContent = ''; });
+        get('ticket-share').hidden = true;
         copy.dataset.copy = ticketDetails = get('copy-status').textContent = '';
         get('ticket-note').textContent = message.textContent = '';
         start.hidden = false;

@@ -21,6 +21,7 @@ class CheckLabPrintRequest extends FormRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^[A-F0-9]{12}$/'],
+            'ticket_name' => ['required', 'string', 'max:40'],
             'price' => ['required', 'integer', 'between:1,100000'],
         ];
     }
@@ -30,6 +31,7 @@ class CheckLabPrintRequest extends FormRequest
     {
         return [
             'code.regex' => 'Enter the 12 characters on the ticket.',
+            'ticket_name.required' => 'Enter the name on the ticket.',
             'price.integer' => 'Enter the total price in whole rupees.',
         ];
     }

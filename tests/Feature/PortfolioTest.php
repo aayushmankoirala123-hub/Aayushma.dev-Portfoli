@@ -14,7 +14,7 @@ test('each portfolio page is available directly with same-tab navigation', funct
     expect($page->querySelector('header nav a[href*="#"]'))->toBeNull();
     expect($page->querySelector('a[href^="'.url('/').'"][target="_blank"]'))->toBeNull();
 
-    foreach (['home', 'project', 'skills', 'certificates', 'notes', 'about', 'contact'] as $destination) {
+    foreach (['home', 'project', 'skills', 'certificates', 'about', 'contact'] as $destination) {
         $link = $page->querySelector('header nav a[href="'.route($destination).'"]');
         expect($link)->not->toBeNull();
         expect($page->querySelector('footer nav a[href="'.route($destination).'"]'))->not->toBeNull();
@@ -26,10 +26,9 @@ test('each portfolio page is available directly with same-tab navigation', funct
         expect($page->getElementById($id))->not->toBeNull();
     }
 })->with([
-    'home' => ['/', 'home', ['id="home"', 'id="tech-stack"']],
+    'home' => ['/', 'home', ['id="home"', 'Got a project in your mind?', 'id="tech-stack"']],
     'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="roadmap"']],
     'skills' => ['/skills', 'skills', ['id="skills"', 'id="learning"']],
-    'notes' => ['/notes', 'notes', ['id="daily-quiz"', 'id="notes"']],
     'certificates' => ['/certificates', 'certificates', ['data-certificate-count']],
     'about' => ['/about', 'about', ['id="about-title"', 'id="postcard"']],
     'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
@@ -58,6 +57,22 @@ test('the homepage shares its sections with the standalone pages and keeps print
         $ids[] = $element->getAttribute('id');
     }
     expect($ids)->toBe(array_values(array_unique($ids)));
+});
+
+test('contact offers editable drafts without publishing a WhatsApp number', function (): void {
+    $response = $this->get(route('contact'))->assertOk()->assertDontSee('wa.me');
+    $page = HTMLDocument::createFromString($response->getContent());
+
+    expect($page->querySelectorAll('a[href^="mailto:"][href*="subject="][href*="body="]'))->toHaveCount(4);
+    $response->assertSeeText('Request a WhatsApp chat');
+});
+
+test('the projects page links to the public source repositories', function (): void {
+    $response = $this->get(route('project'))->assertOk();
+
+    foreach (['Bitm-3rd-sem-WEB-1-LAB-WORK', 'basic-website-demo', 'My-portfoli-by-hand'] as $repo) {
+        $response->assertSee(config('portfolio.social.GitHub').'/'.$repo);
+    }
 });
 
 test('the skills section links to the certificate collection even when empty', function (string $path): void {
@@ -101,7 +116,7 @@ test('search engines and social previews receive distinct page titles and matchi
     $titles = [];
     expect(public_path('share.png'))->toBeFile();
 
-    foreach (['/', '/project', '/skills', '/certificates', '/notes', '/about', '/contact'] as $path) {
+    foreach (['/', '/project', '/skills', '/certificates', '/about', '/contact'] as $path) {
         $response = $this->get($path)->assertOk();
         $page = HTMLDocument::createFromString($response->getContent());
         $canonical = $page->querySelector('link[rel="canonical"]')?->getAttribute('href');
@@ -139,7 +154,6 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
     ['/Projects', '/project'],
     ['/projects', '/project'],
     ['/Skills', '/skills'],
-    ['/Notes', '/notes'],
     ['/Certificates', '/certificates'],
     ['/Contact', '/contact'],
 ]);

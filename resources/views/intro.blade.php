@@ -37,6 +37,7 @@
                 class="mt-4 max-w-[29em] text-[clamp(1rem,1.35vw,1.17rem)] leading-[1.65] tracking-[-.012em] text-pretty
                     text-muted max-md:mx-auto">
                 I’m a BITM student in Nepal. I build web apps with Laravel, JavaScript and SQL, from the first sketch of a page to the database behind it.
+                <a href="{{ route('contact') }}" class="mt-3 block w-fit font-bold text-accent hover:underline max-md:mx-auto">Got a project in your mind?</a>
             </p>
 
             {{-- Named routes keep these links in sync with routes/web.php. --}}

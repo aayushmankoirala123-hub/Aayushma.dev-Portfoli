@@ -164,20 +164,21 @@ async function manage(env, action, body, now) {
         if (!/^[0-9A-F]{12}$/.test(code)) return fail('Enter the full code from the student’s ticket.');
         if (!Number.isInteger(body.price) || body.price < 1 || body.price > 100000) return fail('Enter a price between Rs. 1 and 100,000.');
         args.push(body.price);
-        guard = ' AND code = ?';
+        if (!clean(body.name, 40)) return fail('Enter the name on the ticket.');
+        guard = ' AND code = ? AND name = ?';
     } else if (action === 'ready') {
         guard = ' AND ready IS NULL';
     } else if (action === 'undo') {
         guard = ' AND ready IS NOT NULL';
     }
     args.push(body.id, now);
-    if (action === 'redeem') args.push(body.code.replace(/[- ]/g, '').toUpperCase());
+    if (action === 'redeem') args.push(body.code.replace(/[- ]/g, '').toUpperCase(), body.name);
 
     // Only one phone can redeem a code, even if two payment taps arrive at once.
     const updated = await env.DB.prepare('UPDATE print_orders SET ' + changes[action] +
         ' WHERE id = ? AND expires > ? AND paid IS NULL AND cancelled IS NULL' + guard + ' RETURNING ' + orderColumns)
         .bind(...args).first();
-    if (!updated) return fail('The code does not match or the booking has already changed. Refresh and check the ticket.', 409);
+    if (!updated) return fail('The ticket does not match or the booking has already changed. Refresh and check the ticket.', 409);
     return response({ order: updated, now });
 }
 
