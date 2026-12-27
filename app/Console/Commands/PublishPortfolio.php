@@ -59,6 +59,7 @@ class PublishPortfolio extends Command
             $output->put('admin/pickups/index.html', $this->relativeLinks(
                 view('lab-prints.online-desk', ['local' => true])->render(), 'admin/pickups/'
             ));
+            $output->put('print-lab.js', File::get(public_path('print-lab.js')));
             $output->put('_headers', File::get(base_path('docs/_headers')));
             $this->info('Online print pages ready. The GitHub Pages build was left unchanged.');
 
@@ -76,7 +77,7 @@ class PublishPortfolio extends Command
         $output->put('.nojekyll', '');
         // GitHub Pages serves folders directly, so /welcome/ needs its own redirect.
         $output->put('welcome/index.html', view('welcome-redirect')->render());
-        foreach (['favicon.ico', 'favicon.svg', 'licenses.txt', 'share.png'] as $asset) {
+        foreach (['favicon.ico', 'favicon.svg', 'licenses.txt', 'share.png', 'print-lab.js'] as $asset) {
             $output->put($asset, File::get(public_path($asset)));
         }
 

@@ -51,6 +51,9 @@ test('GitHub Pages contains only public pages with working navigation and assets
         ->not->toContain('ADMIN_DIGEST', 'ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
+    expect($dashboard->querySelector('#desk-content[hidden] #print-lab'))->not->toBeNull();
+    $disk->assertExists('print-lab.js');
+    expect($disk->get('admin/pickups/index.html'))->not->toContain('print-lab.js');
     expect($dashboard->querySelector('#desk-content[hidden] #check-ticket'))->not->toBeNull();
     expect($dashboard->querySelector('#check-fields #pickup-name[required]'))->not->toBeNull();
     expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
@@ -186,7 +189,7 @@ test('the Worker renders online booking and owner pages without touching GitHub 
     $this->artisan('portfolio:publish', ['--worker' => true])->assertSuccessful();
 
     expect($worker->allFiles())->toEqualCanonicalizing([
-        '_headers', 'dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html', 'lab-prints/index.html',
+        '_headers', 'print-lab.js', 'dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html', 'lab-prints/index.html',
     ]);
     expect($pages->get('dashboard/index.html'))->toBe('existing page');
     expect($worker->get('dashboard/index.html'))->toContain('id="owner-login"', 'noindex,nofollow')

@@ -1,0 +1,21 @@
+name: Private print database checks
+on:
+  push:
+    branches: [feature/private-print-lab]
+permissions:
+  contents: read
+jobs:
+  print-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify published client and test with in-memory SQLite
+        run: |
+          cmp public/print-lab.js docs/print-lab.js
+          node --permission --allow-fs-read="$GITHUB_WORKSPACE" --test --test-isolation=none tests/Feature/PrintApi.test.js

@@ -46,6 +46,10 @@
             <p id="desk-sync" class="mt-2 text-sm text-muted"></p>
             @if (! $local)
                 <a class="print-link" href="../admin/pickups/">Open this device’s pickup log</a>
+                <details id="print-lab" class="my-6 rounded-2xl border border-rule bg-card p-5">
+                    <summary class="cursor-pointer text-lg font-bold tracking-tight">Database · PRINT-LAB</summary>
+                </details>
+                <script type="module" src="../print-lab.js"></script>
             @endif
 
             <dl class="my-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule lg:grid-cols-4">
