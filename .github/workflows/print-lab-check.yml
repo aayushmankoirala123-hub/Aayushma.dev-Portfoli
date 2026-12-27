@@ -19,3 +19,42 @@ jobs:
         run: |
           cmp public/print-lab.js docs/print-lab.js
           node --permission --allow-fs-read="$GITHUB_WORKSPACE" --test --test-isolation=none tests/Feature/PrintApi.test.js
+      - name: Check dashboard in headless Chrome with simulated data
+        run: |
+          preview=$(mktemp -d)
+          cp -R docs/. "$preview/"
+          cp tests/Feature/PrintLab.browser.js "$preview/fixture.js"
+          sed -i 's|<head>|<head><script src="/fixture.js"></script>|' "$preview/dashboard/index.html"
+          python3 -m http.server 8927 --bind 127.0.0.1 --directory "$preview" >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 3 --retry-connrefused --silent --fail http://127.0.0.1:8927/dashboard/ >/dev/null
+          google-chrome --headless --disable-gpu --disable-background-networking --window-size=390,840 --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8927/dashboard/ > "$RUNNER_TEMP/result.html" 2>/dev/null
+          grep -o 'data-check="[^"]*"' "$RUNNER_TEMP/result.html"
+          grep -q 'data-check="passed"' "$RUNNER_TEMP/result.html"
+  publishing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, sqlite3, pdo_sqlite, dom
+          coverage: none
+      - name: Test the static dashboard build
+        run: |
+          composer install --no-progress --prefer-dist --no-interaction
+          npm ci --no-audit --no-fund
+          export APP_KEY="$(php -r 'echo "base64:".base64_encode(random_bytes(32));')"
+          export SESSION_DRIVER=array CACHE_STORE=array APP_URL=http://localhost
+          vendor/bin/pint --format agent app/Console/Commands/PublishPortfolio.php tests/Feature/PublishPortfolioTest.php
+          git diff --exit-code --stat -- app/Console/Commands/PublishPortfolio.php tests/Feature/PublishPortfolioTest.php
+          npm run pages
+          cmp public/print-lab.js docs/print-lab.js
+          vendor/bin/pest --compact tests/Feature/PublishPortfolioTest.php
