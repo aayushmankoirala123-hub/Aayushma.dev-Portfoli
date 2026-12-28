@@ -14,6 +14,7 @@ test('visitors cannot manage the queue or read receipts through the dashboard', 
     $paid = LabPrint::factory()->create(['redeemed_at' => now(), 'price_rupees' => 200]);
 
     $this->followingRedirects()->get('/admin')->assertOk()->assertViewIs('lab-prints.login');
+    $this->get(route('lab-prints.records'))->assertRedirectToRoute('lab-prints.login');
     $this->post(route('lab-prints.ready', $waiting))->assertRedirectToRoute('lab-prints.login');
     $this->delete(route('lab-prints.undo-ready', $ready))->assertRedirectToRoute('lab-prints.login');
     $this->get(route('lab-prints.receipt', $paid))->assertRedirectToRoute('lab-prints.login')
@@ -28,6 +29,22 @@ describe('owner dashboard', function (): void {
         Storage::fake('local')->put('lab-prints/owner.hash', Hash::make('a-test-password'));
         $this->post(route('lab-prints.login.store'), ['username' => config('lab_prints.owner_username'), 'password' => 'a-test-password'])
             ->assertRedirectToRoute('lab-prints.desk');
+    });
+
+    test('only the owner can load a sealed table without copying rows into the booking queue', function (): void {
+        $disk = Storage::disk('local');
+        $file = 'lab-prints/print-lab.enc';
+        $this->getJson(route('lab-prints.records'))->assertNotFound();
+        $disk->put($file, '{"rows":["a private record"]}');
+        $this->getJson(route('lab-prints.records'))->assertNotFound()->assertDontSee('a private record');
+        $snapshot = 'PL1.'.base64_encode(random_bytes(16)).'.'.base64_encode(random_bytes(12)).'.'.base64_encode(random_bytes(60));
+        $disk->put($file, $snapshot);
+        $this->get(route('lab-prints.desk'))->assertOk()->assertSee('Unlock table')->assertDontSee($snapshot);
+        $response = $this->getJson(route('lab-prints.records'))->assertOk()->assertExactJson(['snapshot' => $snapshot]);
+        expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+        $this->post(route('lab-prints.records'), ['rows' => []])->assertStatus(405);
+        expect($disk->get($file))->toBe($snapshot);
+        $this->assertDatabaseCount(LabPrint::class, 0);
     });
 
     test('the summary counts unprinted copies and payments since midnight in Nepal across all filters', function (): void {
@@ -123,7 +140,7 @@ describe('owner dashboard', function (): void {
         $receipt = route('lab-prints.receipt', $ticket);
         $this->get($receipt)->assertNotFound();
 
-        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'price' => 137])
+        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'name' => $ticket->name, 'price' => 137])
             ->assertRedirectToRoute('lab-prints.desk')->assertSessionHas('receipt_id', $ticket->id);
         $this->get(route('lab-prints.desk'))->assertOk()->assertSee(['View receipt', $receipt]);
         $this->travel(8)->days();

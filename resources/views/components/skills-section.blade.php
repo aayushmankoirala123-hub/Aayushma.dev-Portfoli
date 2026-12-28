@@ -5,19 +5,23 @@
     $skills = [
         'Frontend' => [
             'icon' => 'frontend',
+            'example' => 'The portfolio uses reusable Blade sections, responsive layouts and a keyboard-friendly project dialog.',
             'tools' => ['HTML5', 'CSS', 'Tailwind CSS', 'JavaScript (ES6+)', 'React', 'Blade'],
         ],
         'Backend' => [
             'icon' => 'server',
+            'example' => 'The print service checks booking details and keeps payment actions behind an owner sign-in.',
             'tools' => ['PHP', 'Laravel', 'Node.js', 'Express', 'REST APIs', 'Authentication'],
         ],
         'Databases' => [
             'icon' => 'database',
-            'tools' => ['SQL', 'SQLite', 'Relational database design'],
+            'example' => 'A unique ticket code and a single database update prevent two devices from applying the same discount twice.',
+            'tools' => ['SQL', 'SQLite', 'Cloudflare D1', 'Relational database design'],
         ],
         'Tools & workflow' => [
             'icon' => 'branch',
-            'tools' => ['Git', 'GitHub', 'VS Code', 'Chrome DevTools', 'SEO basics'],
+            'example' => 'I test the booking flow with Pest and Node.js, then use GitHub Pages to publish the portfolio.',
+            'tools' => ['Git', 'GitHub', 'VS Code', 'Chrome DevTools', 'Pest', 'SEO basics'],
         ],
     ];
 
@@ -28,23 +32,18 @@
     ];
 @endphp
 
-<section id="skills" aria-labelledby="skills-title" @class([
-    'grid items-center py-12 md:py-20',
-    'border-y border-rule bg-wash/45' => $home,
-    'min-h-[min(70svh,42rem)]' => ! $home,
-])>
+@unless ($home)
+    @include('skills-workbench')
+@else
+<section id="skills" aria-labelledby="skills-title" class="grid items-center border-y border-rule bg-wash/45 py-12 md:py-20">
     <div class="site-container grid gap-y-6 lg:grid-cols-[.88fr_1.12fr] lg:items-center lg:gap-x-14">
         <div class="lg:self-end">
-            @if ($home)
-                <h2 id="skills-title" class="text-section leading-tight font-bold tracking-[-.065em]">Skills<span class="text-accent">.</span></h2>
-            @else
-                <h1 id="skills-title" class="text-section leading-tight font-bold tracking-[-.065em]">Skills<span class="text-accent">.</span></h1>
-            @endif
+            <h2 id="skills-title" class="text-section leading-tight font-bold tracking-[-.065em]">Skills<span class="text-accent">.</span></h2>
             <p class="mt-4 max-w-md leading-relaxed text-pretty text-muted lg:text-lg">
                 I use Blade and Tailwind CSS to build pages, Laravel to handle requests, and SQL to store and retrieve data.
             </p>
-            <a href="{{ route($home ? 'skills' : 'project') }}" class="print-link mt-2">
-                {{ $home ? 'View skills page' : 'See my projects' }} <x-icon name="forward" class="size-4" />
+            <a href="{{ route('skills') }}" class="print-link mt-2">
+                View skills page <x-icon name="forward" class="size-4" />
             </a>
             <a href="{{ route('certificates') }}"
                 class="group mt-4 flex w-fit min-w-60 items-center justify-between gap-7 rounded-3xl border border-rule bg-card p-4 pr-5 transition-colors hover:border-[#c79cff]">
@@ -86,3 +85,4 @@
         </div>
     </div>
 </section>
+@endunless

@@ -12,6 +12,7 @@ export function setupPrintRequest(form, ticket) {
     const refresh = get('refresh-ticket');
     const copy = view.querySelector('[data-copy]');
     const inPerson = form.hasAttribute('data-pickup-days');
+    const share = get('share-options');
     const buttonText = submit.querySelector('span').textContent;
     const key = 'aayushman.order-reference';
     let reference = '';
@@ -62,6 +63,10 @@ export function setupPrintRequest(form, ticket) {
         }
         copy.dataset.copy = code;
         copy.hidden = Boolean(order.paid || order.cancelled || order.expires <= now);
+        if (share) {
+            share.open = false;
+            share.hidden = copy.hidden;
+        }
         get('copy-status').textContent = '';
         ticket.dataset.kind = order.paid ? 'receipt' : 'ticket';
         ticket.querySelector('[data-ticket-title]').textContent = 'Lab print ' + ticket.dataset.kind;
@@ -174,6 +179,7 @@ export function setupPrintRequest(form, ticket) {
         error.textContent = '';
         clearTicketImage();
         ticket.querySelectorAll('dd, #ticket-code, [data-status], [data-date]').forEach(el => { el.textContent = ''; });
+        if (share) share.open = false;
         copy.dataset.copy = ticketDetails = get('copy-status').textContent = '';
         get('ticket-note').textContent = message.textContent = '';
         start.hidden = false;

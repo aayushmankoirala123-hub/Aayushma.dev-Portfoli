@@ -36,6 +36,8 @@
             @endforeach
         </dl>
 
+        @include('lab-prints.partials.print-lab')
+
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_2fr] lg:gap-8">
             <div class="min-w-0 space-y-5">
                 @include('lab-prints.partials.pickup')

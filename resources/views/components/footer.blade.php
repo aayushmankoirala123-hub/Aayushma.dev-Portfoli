@@ -61,13 +61,6 @@
                     @endforeach
                 </ul>
 
-                @if (config('portfolio.whatsapp'))
-                    <a id="whatsapp" href="https://wa.me/{{ config('portfolio.whatsapp') }}" target="_blank" rel="noopener noreferrer"
-                        class="mt-5 inline-flex min-h-12 w-full max-w-72 items-center justify-center gap-2 rounded-xl bg-[#0e7668]
-                            px-5 font-bold text-white transition-colors hover:bg-[#0b665b]">
-                        <x-icon name="whatsapp" class="size-5" /> Message on WhatsApp
-                    </a>
-                @endif
             </div>
         </div>
 

@@ -21,7 +21,8 @@ class CheckLabPrintRequest extends FormRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^[A-F0-9]{12}$/'],
-            'price' => ['required', 'integer', 'between:1,100000'],
+            'name' => ['required', 'string', 'max:40'],
+            'price' => [$this->routeIs('lab-prints.redeem') ? 'required' : 'nullable', 'integer', 'between:1,100000'],
         ];
     }
 
@@ -30,6 +31,7 @@ class CheckLabPrintRequest extends FormRequest
     {
         return [
             'code.regex' => 'Enter the 12 characters on the ticket.',
+            'name.required' => 'Enter the name shown on the ticket.',
             'price.integer' => 'Enter the total price in whole rupees.',
         ];
     }

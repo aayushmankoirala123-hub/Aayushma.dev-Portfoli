@@ -57,6 +57,27 @@
                 @endforeach
             </dl>
 
+            @unless ($local)
+                @include('lab-prints.partials.print-lab')
+            @endunless
+            <section aria-labelledby="check-title" class="mb-5 rounded-3xl border border-rule bg-wash p-5 sm:p-6">
+                <h2 class="text-xl font-bold tracking-tight" id="check-title">{{ $local ? 'Check this device’s log' : 'Check a ticket' }}</h2>
+                <p class="mt-1 text-sm leading-relaxed text-muted" id="check-help">
+                    {{ $local ? 'This log only checks tickets saved on this device. Use the cloud dashboard for online tickets.' : 'Enter both details or paste the WhatsApp ticket into the code field.' }}
+                    A copied image can show the same details. Confirm who is collecting before payment.
+                </p>
+                <form id="check-ticket" method="dialog" class="mt-4 grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                    <label class="grid min-w-0 gap-2 text-sm font-bold">Ticket code
+                        <input id="check-code" class="print-input font-mono uppercase" aria-describedby="check-help" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" required>
+                    </label>
+                    <label class="grid min-w-0 gap-2 text-sm font-bold">Name on the ticket
+                        <input id="check-name" class="print-input" autocomplete="off" maxlength="40" required>
+                    </label>
+                    <button class="print-action" type="submit">Check ticket</button>
+                </form>
+                <p id="check-result" role="status" class="mt-3 text-sm font-bold wrap-anywhere empty:hidden"></p>
+                <button type="button" id="review-pickup" class="print-link mt-2 cursor-pointer" hidden>Review payment <x-icon name="forward" class="size-4" /></button>
+            </section>
             @if ($local)
                 @include('lab-prints.partials.pickup-entry')
             @endif
@@ -141,6 +162,8 @@
                 <fieldset id="pickup-fields" class="mt-5">
                     <label class="print-label" for="pickup-code">Student’s ticket code</label>
                     <input id="pickup-code" class="print-input font-mono uppercase" placeholder="XXXX-XXXX-XXXX" required autocomplete="off" maxlength="20">
+                    <label class="print-label mt-4" for="pickup-name">Name on the ticket</label>
+                    <input id="pickup-name" class="print-input" required autocomplete="off" maxlength="40">
                     <label class="print-label mt-4" for="pickup-price">Original total for all copies (NPR)</label>
                     <input id="pickup-price" class="print-input" type="number" min="1" max="100000" required inputmode="numeric" placeholder="Whole rupees">
                 </fieldset>

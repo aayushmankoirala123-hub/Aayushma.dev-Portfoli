@@ -14,7 +14,7 @@ test('each portfolio page is available directly with same-tab navigation', funct
     expect($page->querySelector('header nav a[href*="#"]'))->toBeNull();
     expect($page->querySelector('a[href^="'.url('/').'"][target="_blank"]'))->toBeNull();
 
-    foreach (['home', 'project', 'skills', 'certificates', 'notes', 'about', 'contact'] as $destination) {
+    foreach (['home', 'project', 'skills', 'certificates', 'about', 'contact'] as $destination) {
         $link = $page->querySelector('header nav a[href="'.route($destination).'"]');
         expect($link)->not->toBeNull();
         expect($page->querySelector('footer nav a[href="'.route($destination).'"]'))->not->toBeNull();
@@ -27,9 +27,8 @@ test('each portfolio page is available directly with same-tab navigation', funct
     }
 })->with([
     'home' => ['/', 'home', ['id="home"', 'id="tech-stack"']],
-    'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="roadmap"']],
+    'projects' => ['/project', 'project', ['id="projects"', 'id="portfolio"', 'id="github-title"']],
     'skills' => ['/skills', 'skills', ['id="skills"', 'id="learning"']],
-    'notes' => ['/notes', 'notes', ['id="daily-quiz"', 'id="notes"']],
     'certificates' => ['/certificates', 'certificates', ['data-certificate-count']],
     'about' => ['/about', 'about', ['id="about-title"', 'id="postcard"']],
     'contact' => ['/contact', 'contact', ['id="contact"', 'href="mailto:aayushmankoirala123@gmail.com"']],
@@ -40,6 +39,7 @@ test('the homepage shares its sections with the standalone pages and keeps print
 
     $response->assertOk()->assertDontSeeHtml('id="roadmap"');
     $page = HTMLDocument::createFromString($response->getContent());
+    expect($page->querySelector('#home')?->textContent)->toContain('Got a project in your mind?');
     expect($page->querySelector('#home img[alt="Aayushman Koirala"]'))->not->toBeNull();
     expect($page->querySelectorAll('#projects article'))->toHaveCount(1);
     expect($page->querySelector('#portfolio h3')?->textContent)->toContain('Aayushman.dev');
@@ -95,13 +95,34 @@ test('the project case study works without JavaScript and has no device switcher
     $response->assertOk()->assertDontSeeHtml(['data-device=', 'data-screen=', 'aria-label="Project preview"']);
     $page = HTMLDocument::createFromString($response->getContent());
     expect($page->querySelector('#portfolio details summary')?->textContent)->not->toBeEmpty();
+    foreach (['basic-website-demo', 'Bitm-3rd-sem-WEB-1-LAB-WORK', 'My-portfoli-by-hand'] as $repository) {
+        $link = $page->querySelector('main a[href="https://github.com/aayushmankoirala123-hub/'.$repository.'"]');
+        expect($link?->getAttribute('aria-label'))->toContain('on GitHub');
+    }
+});
+
+test('contact starts editable drafts and keeps WhatsApp introductions private', function (): void {
+    $response = $this->get(route('contact'))->assertOk()
+        ->assertSee('Request a WhatsApp chat by email')
+        ->assertDontSeeHtml(['wa.me/', 'api.whatsapp.com', 'tel:']);
+    $page = HTMLDocument::createFromString($response->getContent());
+    $request = $page->querySelector('#contact a[href*="WhatsApp"]');
+    expect($request?->getAttribute('href'))->toStartWith('mailto:'.config('portfolio.email').'?subject=WhatsApp%20introduction&body=');
+    expect($page->querySelectorAll('[aria-labelledby="drafts-heading"] a[href^="mailto:"][href*="body="]'))->toHaveCount(3);
+});
+
+test('the skills page pairs each group with a working example and links to projects', function (): void {
+    $page = HTMLDocument::createFromString($this->get(route('skills'))->assertOk()->getContent());
+    expect($page->querySelectorAll('#skills article ul'))->toHaveCount(4);
+    expect($page->querySelector('#skills')?->textContent)->toContain('Cloudflare D1', 'Pest', 'owner sign-in');
+    expect($page->querySelector('#learning a[href="'.route('project').'"]'))->not->toBeNull();
 });
 
 test('search engines and social previews receive distinct page titles and matching canonical URLs', function (): void {
     $titles = [];
     expect(public_path('share.png'))->toBeFile();
 
-    foreach (['/', '/project', '/skills', '/certificates', '/notes', '/about', '/contact'] as $path) {
+    foreach (['/', '/project', '/skills', '/certificates', '/about', '/contact'] as $path) {
         $response = $this->get($path)->assertOk();
         $page = HTMLDocument::createFromString($response->getContent());
         $canonical = $page->querySelector('link[rel="canonical"]')?->getAttribute('href');
@@ -139,7 +160,6 @@ test('old portfolio URLs permanently redirect to the matching standalone page', 
     ['/Projects', '/project'],
     ['/projects', '/project'],
     ['/Skills', '/skills'],
-    ['/Notes', '/notes'],
     ['/Certificates', '/certificates'],
     ['/Contact', '/contact'],
 ]);

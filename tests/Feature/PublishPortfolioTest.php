@@ -12,11 +12,11 @@ test('GitHub Pages contains only public pages with working navigation and assets
     $this->artisan('portfolio:publish')->assertSuccessful();
 
     $site = 'https://'.trim(file_get_contents(base_path('CNAME'))).'/';
-    $folders = ['', 'project/', 'skills/', 'certificates/', 'notes/', 'about/', 'contact/', 'lab-prints/'];
+    $folders = ['', 'project/', 'skills/', 'certificates/', 'about/', 'contact/', 'lab-prints/'];
     $disk->assertExists(['CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'share.png']);
     foreach ($folders as $folder) {
         $html = $disk->get($folder.'index.html');
-        expect($html)->not->toContain('localhost', '127.0.0.1', 'Admin dashboard', '/desk', '_token');
+        expect($html)->not->toContain('localhost', '127.0.0.1', 'Admin dashboard', '/desk', '_token', 'wa.me/', 'api.whatsapp.com', 'tel:', 'href="../notes/"');
         $page = HTMLDocument::createFromString($html);
         expect($page->querySelector('form:not([method="dialog"])'))->toBeNull();
         expect($page->querySelectorAll('h1'))->toHaveCount(1);
@@ -78,7 +78,7 @@ test('published certificate links encode special characters and keep the origina
     expect($skills->querySelector('main a[href="../certificates/"] [data-certificate-count]')?->textContent)->toContain('1');
 });
 
-test('notes can be opened, downloaded and sent to print from a subject folder', function (): void {
+test('retired notes stay out of navigation and publication without touching stored files', function (): void {
     $pages = Storage::fake('pages');
     $notes = Storage::fake('notes');
     config(['portfolio.notes_path' => $notes->path(''), 'portfolio.publish_path' => $pages->path('')]);
@@ -88,15 +88,14 @@ test('notes can be opened, downloaded and sent to print from a subject folder', 
     $notes->put('Bad.pdf', 'not a PDF');
     $notes->put('Private.txt', 'unpublished');
 
-    $this->get(route('notes'))->assertOk()->assertSeeText(['SQL & Joins', 'Database Systems', 'Class']);
+    $this->get('/notes')->assertNotFound();
+    $this->get('/Notes')->assertNotFound();
     $this->artisan('portfolio:publish')->assertSuccessful();
 
-    $page = HTMLDocument::createFromString($pages->get('notes/index.html'));
-    expect($page->querySelectorAll('a[download]'))->toHaveCount(2);
-    expect($page->querySelector('a[download="SQL & Joins.PDF"]')?->getAttribute('href'))
-        ->toBe('./files/Database-Systems/SQL%20%26%20Joins.PDF');
-    expect($page->querySelector('a[href="../lab-prints/?note=SQL%20%26%20Joins"]'))->not->toBeNull();
-    $pages->assertExists(['notes/files/Database-Systems/SQL & Joins.PDF', 'notes/files/Class.png']);
+    expect($pages->get('index.html'))->not->toContain('href="./notes/"', 'daily-quiz');
+    expect($pages->get('sitemap.xml'))->not->toContain('/notes/');
+    $notes->assertExists(['Database-Systems/SQL & Joins.PDF', 'Class.png', 'Private.txt']);
+    $pages->assertMissing(['notes/index.html', 'notes/files/Database-Systems/SQL & Joins.PDF', 'notes/files/Class.png']);
     $pages->assertMissing(['notes/files/Bad.pdf', 'notes/files/Private.txt']);
 });
 
@@ -124,6 +123,17 @@ test('the hosted form waits for a server ticket without exposing a session or as
     expect($page->querySelector('form [name="name"][required]')?->getAttribute('maxlength'))->toBe('40');
     expect($page->querySelector('form [name="report"][required]')?->getAttribute('maxlength'))->toBe('100');
     expect($page->querySelector('#online-ticket[hidden]'))->not->toBeNull();
+    expect($page->querySelector('#online-ticket #share-options:not([open]) button#choose-chat[type="button"]'))->not->toBeNull();
+    $desk = HTMLDocument::createFromString($disk->get('dashboard/index.html'));
+    expect($desk->querySelector('#desk-content[hidden] #print-lab:not([open]) #lab-password[type="password"]'))->not->toBeNull();
+    expect($desk->querySelector('#lab-rows')?->textContent)->toBe('');
+    expect($disk->get('dashboard/index.html'))->not->toContain('PL1.', 'print-lab.enc', 'data-source=', 'owner.hash');
+    expect($html)->not->toContain('id="print-lab"');
+    expect($disk->get('admin/pickups/index.html'))->not->toContain('id="print-lab"');
+    expect($desk->querySelector('#desk-content[hidden] #check-ticket #check-name[required]'))->not->toBeNull();
+    expect($desk->querySelector('#check-ticket #check-code[required]'))->not->toBeNull();
+    expect($desk->querySelector('#review-pickup[hidden]'))->not->toBeNull();
+    expect($desk->querySelector('#pickup-name[required]'))->not->toBeNull();
     expect($page->querySelector('[data-payment][hidden]'))->not->toBeNull();
     expect($page->querySelector('[data-pickup-days]'))->toBeNull();
     expect($page->querySelector('#ticket-code')?->textContent)->toBe('');

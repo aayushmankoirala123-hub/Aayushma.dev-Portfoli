@@ -294,18 +294,11 @@ setupTheme();
 setupClipboard();
 document.querySelector('[data-print-ticket]')?.addEventListener('click', () => window.print());
 
-if (document.getElementById('notes')) {
-    import('./notes.js').catch(() => {
-        document.getElementById('note-status').textContent = 'Search is unavailable. You can still open and download the files.';
-    });
-}
-
-// A print link contains only a public note title. Never put student details in a URL.
-const noteTitle = new URLSearchParams(location.search).get('note');
-const reportTitle = document.getElementById('report');
-if (noteTitle && reportTitle && !reportTitle.value) reportTitle.value = noteTitle.slice(0, 100);
-
 const ticket = document.getElementById('pickup-ticket');
+if (ticket && document.getElementById('share-options')) {
+    import('./ticket-share.js').then(({ setupTicketShare }) => setupTicketShare(ticket))
+        .catch(() => document.getElementById('share-options').remove());
+}
 const requestForm = document.getElementById('booking-form');
 if (requestForm) {
     import('./print-request.js').then(({ setupPrintRequest }) => setupPrintRequest(requestForm, ticket))
@@ -342,6 +335,20 @@ if (document.getElementById('online-desk')) {
     import('./print-desk.js').then(({ setupDesk }) => setupDesk()).catch(() => {
         document.getElementById('desk-error').textContent = 'The dashboard could not load. Refresh the page to try again.';
     });
+} else if (document.getElementById('print-lab')) {
+    const panel = document.getElementById('print-lab');
+    // The Laravel route is protected by the same owner session as the rest of the desk.
+    const load = async () => {
+        const response = await fetch(panel.dataset.source, { mode: 'same-origin', cache: 'no-store' });
+        if (response.redirected || !response.ok) {
+            const error = new Error('Could not load the table.');
+            error.status = response.redirected ? 401 : response.status;
+            throw error;
+        }
+        return response.json();
+    };
+    import('./print-lab.js').then(({ setupPrintLab }) => setupPrintLab(panel, load, () => window.location.reload()))
+        .catch(() => { document.getElementById('lab-error').textContent = 'Reload to open the table.'; });
 }
 
 // The same Vite bundle runs on each page. Start only the components present here.

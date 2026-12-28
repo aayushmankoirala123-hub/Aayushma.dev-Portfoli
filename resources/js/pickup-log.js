@@ -6,6 +6,12 @@ import ownerLock from './owner-lock.json' with { type: 'json' };
 const storageName = 'aayushman.pickups.v1';
 const encoder = new TextEncoder();
 const normalizeCode = value => value.toUpperCase().replace(/[- ]/g, '');
+const normalizeName = value => typeof value === 'string' ? value.trim().replace(/\s+/gu, ' ').toLowerCase() : '';
+
+function matchesTicket(order, input) {
+    return typeof input.code === 'string' && normalizeCode(input.code) === order.code
+        && normalizeName(input.name) === normalizeName(order.name);
+}
 const random = length => crypto.getRandomValues(new Uint8Array(length));
 const unpack = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
 
@@ -74,7 +80,7 @@ function change(orders, action, input, now) {
     else if (action === 'undo') order.ready = null;
     else if (action === 'cancel') order.cancelled = now;
     else if (action === 'redeem') {
-        if (normalizeCode(input.code) !== order.code) throw new Error('The code does not match this ticket.');
+        if (!matchesTicket(order, input)) throw new Error('The name and code do not match this ticket.');
         if (!Number.isInteger(input.price) || input.price < 1 || input.price > 100000) throw new Error('Check the original price.');
         order.price = input.price;
         order.paid = now;
@@ -211,6 +217,11 @@ export function pickupLog(storage, locks, sealedKey = ownerLock) {
             }
             const now = Math.floor(Date.now() / 1000);
             if (action === 'list') return list(orders, input, now);
+            if (action === 'verify') {
+                const order = orders.find(item => matchesTicket(item, input));
+                if (!order) throw new Error('No matching ticket in this device log.');
+                return { order, status: category(order, now), now };
+            }
             if (action === 'backup') {
                 return JSON.stringify({ version: 2, salt: record.salt, iv: record.iv, data: record.data });
             }

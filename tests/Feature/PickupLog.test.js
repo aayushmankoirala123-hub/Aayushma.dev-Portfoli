@@ -47,6 +47,7 @@ test('a locked phone log has no readable orders and reopens with the owner login
     const { log, storage, reload } = device();
     const { password } = credentials;
     await assert.rejects(log.request('list'), { status: 401 });
+    await assert.rejects(log.request('verify', ticket), { status: 401 });
     await log.request('login', credentials);
     await log.request('add', ticket);
     assert.equal(log.needsMigration(), false);
@@ -99,12 +100,17 @@ test('manual entry rejects duplicate and expired codes, and records a single dis
     }
     const { order: { id } } = await log.request('add', ticket);
     await assert.rejects(log.request('add', ticket), /already/);
+    await assert.rejects(log.request('verify', { ...ticket, name: 'Another Student' }), /No matching/);
+    assert.equal((await log.request('verify', ticket)).status, 'active');
     await log.request('ready', { id });
+    assert.equal((await log.request('verify', { ...ticket, name: 'test   STUDENT' })).status, 'ready');
     assert.equal((await log.request('list', { filter: 'ready' })).summary.ready, 1);
     await log.request('undo', { id });
-    await assert.rejects(log.request('redeem', { id, price: 137, code: 'wrong' }), /match/);
-    const payment = { id, price: 137, code: ticket.code };
+    const payment = { id, price: 137, code: ticket.code, name: ticket.name };
+    await assert.rejects(log.request('redeem', { ...payment, code: 'wrong' }), /match/);
+    await assert.rejects(log.request('redeem', { ...payment, name: 'Another Student' }), /match/);
     await log.request('redeem', payment);
+    assert.equal((await log.request('verify', ticket)).status, 'paid');
     await assert.rejects(log.request('redeem', payment), /no longer active/);
     const { summary } = await log.request('list');
     assert.equal(summary.paisa, 12330);
@@ -118,14 +124,14 @@ test('backups transfer tickets privately, deduplicate on retries and keep existi
     await source.log.request('login', credentials);
     await source.log.request('add', ticket);
     const { order } = await source.log.request('add', { ...ticket, code: 'ABCDEF012345' });
-    await source.log.request('redeem', { code: order.code, id: order.id, price: 125 });
+    await source.log.request('redeem', { name: ticket.name, code: order.code, id: order.id, price: 125 });
     const file = await source.log.request('backup');
     for (const secret of [credentials.password, ticket.name, ticket.report, order.code]) assert.ok(!file.includes(secret));
 
     await assert.rejects(target.log.request('import', { file }), { status: 401 });
     await target.log.request('login', credentials);
     const existing = await target.log.request('add', ticket);
-    await target.log.request('redeem', { code: existing.order.code, id: existing.order.id, price: 200 });
+    await target.log.request('redeem', { name: ticket.name, code: existing.order.code, id: existing.order.id, price: 200 });
     assert.deepEqual(await target.log.request('import', { file }), { added: 1, skipped: 1 });
     const first = target.storage.data;
     assert.deepEqual(await target.log.request('import', { file }), { added: 0, skipped: 2 });

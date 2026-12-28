@@ -38,33 +38,29 @@
             </div>
         </article>
 
-        <div id="roadmap" tabindex="-1" class="mt-12 scroll-mt-6 rounded-[1.4rem] border border-rule bg-card px-6 py-7 outline-none sm:px-8 sm:py-8">
-            {{-- Planned projects. Edit or duplicate the list items below. --}}
-            <h2 class="text-2xl font-bold tracking-tight">Project roadmap</h2>
-            <ul class="mt-6 grid gap-7 md:grid-cols-2 md:gap-12">
-                <li class="flex items-start gap-4">
-                    <span
-                        class="hidden size-11 shrink-0 place-items-center rounded-xl bg-wash text-accent sm:grid"><x-icon name="layers" class="size-5" /></span>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <h3 class="text-lg font-bold tracking-tight">Full-stack web app</h3>
-                            <span class="rounded-full bg-wash px-2.5 py-1 text-xs font-bold text-accent">Up next</span>
+        <section aria-labelledby="github-title" class="mt-14 border-t border-rule pt-10">
+            <div class="flex items-center gap-3">
+                <x-icon name="github" class="size-7" />
+                <h2 id="github-title" class="text-3xl font-bold tracking-tight">More work on GitHub</h2>
+            </div>
+            <div class="mt-7 grid gap-5 md:grid-cols-3">
+                @foreach (config('portfolio.projects') as $project)
+                    <article class="group flex min-w-0 flex-col rounded-3xl border border-rule bg-card p-6 transition-colors hover:border-accent">
+                        <div class="flex items-center justify-between">
+                            <span class="grid size-12 place-items-center rounded-2xl bg-wash text-accent">
+                                <x-icon :name="$project['icon']" class="size-6" />
+                            </span>
+                            <p class="text-xs font-bold text-muted">{{ $project['tools'] }}</p>
                         </div>
-                        <p class="mt-1.5 leading-relaxed text-pretty text-muted">Connect a React interface to a Node.js API, with user accounts and a SQL database.</p>
-                    </div>
-                </li>
-                <li class="flex items-start gap-4">
-                    <span
-                        class="hidden size-11 shrink-0 place-items-center rounded-xl bg-wash text-accent sm:grid"><x-icon name="braces" class="size-5" /></span>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <h3 class="text-lg font-bold tracking-tight">API utility</h3>
-                            <span class="rounded-full bg-wash px-2.5 py-1 text-xs font-bold text-accent">Planned</span>
-                        </div>
-                        <p class="mt-1.5 leading-relaxed text-pretty text-muted">Turn data from an external API into a dashboard with useful loading, empty and error states.</p>
-                    </div>
-                </li>
-            </ul>
-        </div>
+                        <h3 class="mt-6 text-xl font-bold leading-tight tracking-tight">{{ $project['name'] }}</h3>
+                        <p class="mt-3 grow text-pretty leading-relaxed text-muted">{{ $project['description'] }}</p>
+                        <a class="print-link mt-5 w-fit" href="{{ config('portfolio.social.GitHub').'/'.$project['repository'] }}"
+                            target="_blank" rel="noopener noreferrer" aria-label="View {{ $project['name'] }} on GitHub">
+                            View source <x-icon name="external" class="size-4" />
+                        </a>
+                    </article>
+                @endforeach
+            </div>
+        </section>
     </section>
 </x-layout>

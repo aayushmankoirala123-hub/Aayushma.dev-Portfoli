@@ -1,4 +1,6 @@
 import { nepalTime, printApi as cloudApi, rupees } from './print-service.js';
+import { parseSharedTicket } from './ticket-share.js';
+import { setupPrintLab } from './print-lab.js';
 
 export async function setupDesk() {
     const get = id => document.getElementById(id);
@@ -21,6 +23,12 @@ export async function setupDesk() {
         log = pickupLog(localStorage, navigator.locks);
     }
     const printApi = local ? log.request : cloudApi;
+    const lockTable = local ? null : setupPrintLab(get('print-lab'), () => cloudApi('print-lab'), () => signedIn(false));
+    const check = get('check-ticket');
+    const resultText = get('check-result');
+    const review = get('review-pickup');
+    let checkedTicket;
+    let checkVersion = 0;
     const query = { filter: 'active', page: 0, search: '' };
     const ownerEvents = 'BroadcastChannel' in window ? new BroadcastChannel(local ? 'aayushman.pickup-log' : 'aayushman.print-owner') : null;
     let selection;
@@ -28,11 +36,73 @@ export async function setupDesk() {
     let updating = false;
     let changing = false;
 
+    function clearCheck() {
+        checkVersion++;
+        checkedTicket = null;
+        review.hidden = true;
+        resultText.textContent = '';
+        check.querySelector('button').disabled = false;
+    }
+
+    // Checking never takes payment. A late response must not validate an edited input.
+    check.addEventListener('input', clearCheck);
+    get('check-code').addEventListener('paste', event => {
+        const ticket = parseSharedTicket(event.clipboardData?.getData('text/plain'));
+        if (!ticket) return;
+        event.preventDefault();
+        clearCheck();
+        get('check-code').value = ticket.code;
+        get('check-name').value = ticket.name;
+        resultText.textContent = 'Name and code filled. Select Check ticket to verify them.';
+    });
+    check.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (content.hidden || changing) return;
+        clearCheck();
+        const version = checkVersion;
+        const input = { name: get('check-name').value, code: get('check-code').value };
+        check.querySelector('button').disabled = true;
+        resultText.textContent = 'Checking…';
+        try {
+            const { status, order, now } = await printApi('verify', input);
+            if (version !== checkVersion || content.hidden) return;
+            const labels = {
+                active: 'Unused · In the queue', ready: 'Unused · Ready for pickup',
+                paid: 'Already used · Payment recorded', expired: 'Expired · Cannot redeem',
+                cancelled: 'Cancelled · Cannot redeem',
+            };
+            if (!Object.hasOwn(labels, status)) throw new Error('Status unavailable. Check again.');
+            resultText.textContent = (local ? 'Device record' : 'Online record') + ' matched · ' + labels[status] +
+                ' · ' + order.report + ' · ' + order.copies + (order.copies === 1 ? ' copy' : ' copies') +
+                ' · Checked ' + nepalTime(now);
+            if (status === 'active' || status === 'ready') {
+                checkedTicket = { input, order };
+                review.hidden = false;
+            }
+        } catch (err) {
+            if (version !== checkVersion) return;
+            if (err.status === 401) signedIn(false);
+            else resultText.textContent = err.message;
+        } finally {
+            if (version === checkVersion) check.querySelector('button').disabled = false;
+        }
+    });
+    review.addEventListener('click', () => {
+        if (!checkedTicket || changing || content.hidden) return;
+        openDialog('redeem', checkedTicket.order);
+        get('pickup-code').value = checkedTicket.input.code;
+        get('pickup-name').value = checkedTicket.input.name;
+        get('pickup-price').focus();
+    });
+
     function signedIn(active) {
         get('desk-login').hidden = active;
         content.hidden = logout.hidden = !active;
         signIn.disabled = active;
         if (active) return;
+        lockTable?.();
+        check.reset();
+        clearCheck();
         revision++;
         login.reset();
         if (local) {
@@ -181,14 +251,17 @@ export async function setupDesk() {
         const data = { id: order.id };
         if (action === 'redeem') {
             data.code = get('pickup-code').value;
+            data.name = get('pickup-name').value;
             data.price = get('pickup-price').valueAsNumber;
         }
+        clearCheck();
         get('apply-action').disabled = logout.disabled = true;
         feedback.textContent = error.textContent = get('action-error').textContent = '';
         try {
             const result = await printApi(action, data);
             if (content.hidden) return;
             dialog.close();
+            check.reset();
             const messages = {
                 ready: 'Ready for pickup', undo: 'Moved back to New', cancel: 'Booking cancelled',
                 redeem: 'Paid ' + rupees(result.order.price * (100 - order.discount)),
@@ -274,26 +347,28 @@ export async function setupDesk() {
         });
 
         const pasted = get('paste-ticket');
-        const parseTicket = () => pasted.value.trim().match(/^Ticket: ([\dA-F -]+)\nName: (.+)\nReport: (.+)\nCopies: (\d+)(?:\nExpires: (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z))?$/i);
         pasted.addEventListener('input', () => {
             get('import-error').textContent = '';
             if (!pasted.value.trim()) return;
-            const ticket = parseTicket();
+            const ticket = parseSharedTicket(pasted.value);
             if (!ticket) {
                 get('import-error').textContent = 'Paste all lines from Copy ticket details or enter the ticket by hand.';
                 return;
             }
-            [get('manual-code').value, get('name').value, get('report').value, get('copies').value] = ticket.slice(1, 5);
+            get('manual-code').value = ticket.code;
+            get('name').value = ticket.name;
+            get('report').value = ticket.report;
+            get('copies').value = ticket.copies;
         });
         entry.addEventListener('submit', async event => {
             event.preventDefault();
             const data = Object.fromEntries(new FormData(entry));
-            const ticket = parseTicket();
+            const ticket = parseSharedTicket(pasted.value);
             if (pasted.value.trim() && !ticket) {
                 get('import-error').textContent = 'Paste all ticket lines or clear the pasted text for manual entry.';
                 return;
             }
-            const expiry = ticket?.[5];
+            const expiry = ticket?.expires;
             if (expiry) data.expires = Date.parse(expiry) / 1000;
             const submit = entry.querySelector('button');
             submit.disabled = true;

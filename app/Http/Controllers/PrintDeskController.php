@@ -7,8 +7,11 @@ use App\Http\Requests\ImportLabPrintRequest;
 use App\Models\LabPrint;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class PrintDeskController extends Controller
 {
@@ -79,8 +82,8 @@ class PrintDeskController extends Controller
     }
 
     /**
-     * A request made on GitHub Pages becomes a real booking only after the
-     * owner accepts it here. The unique code also protects against retries.
+     * Import a walk-in ticket or an earlier manual request into this desk.
+     * Reusing a code must never replace an existing booking or payment.
      */
     public function import(ImportLabPrintRequest $request): RedirectResponse
     {
@@ -104,12 +107,23 @@ class PrintDeskController extends Controller
 
         if ($walkIn) {
             return to_route('lab-prints.desk')
-                ->with('success', "Added {$ticket->name}. Enter the original price to check the discount.")
+                ->with('success', "Added {$ticket->name}. Check the name and code before taking payment.")
                 ->withInput(['code' => $ticket->displayCode()]);
         }
 
         return to_route('lab-prints.desk')
             ->with('success', "Added {$ticket->name} to the queue. Reply to confirm their pickup.");
+    }
+
+    /** The signed-in browser opens this private snapshot with a separate password. */
+    public function records(): JsonResponse
+    {
+        $snapshot = Storage::disk('local')->get('lab-prints/print-lab.enc');
+        if (! is_string($snapshot) || ! str_starts_with($snapshot, 'PL1.')) {
+            return response()->json(['error' => 'No private snapshot is configured.'], 404);
+        }
+
+        return response()->json(['snapshot' => $snapshot]);
     }
 
     /** Printing is separate from collecting the payment at pickup. */
@@ -148,27 +162,38 @@ class PrintDeskController extends Controller
         ]);
     }
 
-    /** Show the price breakdown before taking payment. This step changes nothing. */
-    public function verify(CheckLabPrintRequest $request): View|RedirectResponse
+    /** Match the complete pair. Ignore differences in case and spacing, never a partial name. */
+    private function matchingTicket(CheckLabPrintRequest $request): ?LabPrint
     {
         $ticket = LabPrint::query()->where('code', $request->validated('code'))->first();
+        if (! $ticket || Str::lower(Str::squish($ticket->name)) !== Str::lower(Str::squish($request->validated('name')))) {
+            return null;
+        }
+
+        return $ticket;
+    }
+
+    /** Checking a ticket does not reserve it or collect payment. */
+    public function verify(CheckLabPrintRequest $request): View|RedirectResponse
+    {
+        $ticket = $this->matchingTicket($request);
 
         if (! $ticket || $ticket->status() !== 'Active') {
             $message = match ($ticket?->status()) {
                 'Expired' => 'This ticket has expired. Ask the student to book again.',
                 'Redeemed' => 'This ticket has already been redeemed.',
-                default => 'Ticket not found. Check the code and try again.',
+                default => 'No matching ticket. Check the full name and code.',
             };
 
             return to_route('lab-prints.desk')->withErrors(['code' => $message])->withInput();
         }
 
-        $price = $request->integer('price');
+        $price = $request->filled('price') ? $request->integer('price') : null;
 
         return view('lab-prints.verify', [
             'ticket' => $ticket,
             'price' => $price,
-            'totals' => $ticket->totals($price),
+            'totals' => $price === null ? null : $ticket->totals($price),
         ]);
     }
 
@@ -179,18 +204,23 @@ class PrintDeskController extends Controller
     public function redeem(CheckLabPrintRequest $request): RedirectResponse
     {
         $price = $request->integer('price');
-        $code = $request->validated('code');
+        $ticket = $this->matchingTicket($request);
+        if (! $ticket) {
+            return to_route('lab-prints.desk')->withErrors(['code' => 'No matching ticket. Check the full name and code.']);
+        }
+
         $now = now();
 
         $updated = $this->activeBookings()
-            ->where('code', $code)
+            ->whereKey($ticket->id)
+            ->where('code', $ticket->code)
+            ->where('name', $ticket->name)
             ->update(['price_rupees' => $price, 'redeemed_at' => $now]);
 
         if ($updated !== 1) {
             return to_route('lab-prints.desk')->withErrors(['code' => 'Ticket missing, expired or already redeemed.']);
         }
 
-        $ticket = LabPrint::query()->where('code', $code)->firstOrFail();
         $due = $ticket->totals($price)['due'];
 
         return to_route('lab-prints.desk')

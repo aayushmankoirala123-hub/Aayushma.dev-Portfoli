@@ -6,8 +6,6 @@ return [
     'name' => 'Aayushman Koirala',
     // Add public JPG, PNG or WebP photos here. The file name becomes the caption.
     'certificate_path' => public_path('images/certificates'),
-    // Only put notes that you want to share publicly in this folder.
-    'notes_path' => public_path('files/notes'),
     // The live site uses Cloudflare D1. Set PRINTS_ONLINE=false before building for in-person tickets only.
     'online_prints' => (bool) env('PRINTS_ONLINE', true),
     'title' => 'Aayushman Koirala | Full-Stack Developer in Nepal',
@@ -23,8 +21,30 @@ return [
         'Facebook' => 'https://www.facebook.com/aayushman.koirala',
     ],
 
-    // Optional. Enter a public number with the country code, using digits only.
-    'whatsapp' => '',
+    // Verified public repositories. No GitHub access token or browser API calls are needed.
+    'projects' => [
+        [
+            'name' => 'MUSAR watch collection',
+            'repository' => 'basic-website-demo',
+            'description' => 'A responsive product page for three watch designs. Visitors can compare finishes and explore model specifications.',
+            'tools' => 'HTML · CSS · JavaScript',
+            'icon' => 'clock',
+        ],
+        [
+            'name' => 'Web Technology I labs',
+            'repository' => 'Bitm-3rd-sem-WEB-1-LAB-WORK',
+            'description' => 'A collection of third-semester BITM exercises. Each of the first two labs includes four HTML examples and a PDF of solutions.',
+            'tools' => 'HTML · Markdown',
+            'icon' => 'braces',
+        ],
+        [
+            'name' => 'My hand-coded portfolio',
+            'repository' => 'My-portfoli-by-hand',
+            'description' => 'An earlier HTML and Tailwind portfolio where I tried a bright green accent for my name and hover effects on project cards.',
+            'tools' => 'HTML · Tailwind CSS',
+            'icon' => 'frontend',
+        ],
+    ],
 
     // These keys are the names in routes/web.php, shared by the header and footer.
     'navigation' => [
@@ -32,17 +52,12 @@ return [
         'project' => 'Projects',
         'skills' => 'Skills',
         'certificates' => 'Certificates',
-        'notes' => 'Notes',
         'about' => 'About',
         'contact' => 'Contact',
     ],
 
     // Each public page gets its own search and social preview.
     'pages' => [
-        'notes' => [
-            'title' => 'Free Class Notes & Daily Quiz | Aayushman Koirala',
-            'description' => 'Practice a daily web development question, browse class notes by subject and download PDFs and images for free.',
-        ],
         'certificates' => [
             'title' => 'Certificates | Aayushman Koirala',
             'description' => 'Explore Aayushman Koirala’s certificates and the development skills behind his projects.',
@@ -53,7 +68,7 @@ return [
         ],
         'project' => [
             'title' => 'Web Development Projects | Aayushman Koirala',
-            'description' => 'Explore Aayushman’s Laravel lab print booking system and portfolio. Read how each project works, which tools he used and what he learned.',
+            'description' => 'Explore Aayushman’s lab print booking system, Laravel portfolio, MUSAR watch demo and BITM web projects, with links to the source on GitHub.',
         ],
         'skills' => [
             'title' => 'Full-Stack Development Skills | Aayushman Koirala',

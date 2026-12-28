@@ -34,7 +34,16 @@
                 <x-icon name="copy" class="size-[1.1rem]" /> Copy email
             </button>
         </div>
-        <p id="copy-status" role="status" class="absolute mt-3 max-w-full text-sm font-semibold wrap-anywhere max-md:inset-x-0"></p>
+        <p id="copy-status" role="status" class="mt-2 max-w-full text-sm font-semibold wrap-anywhere empty:hidden"></p>
+        @unless ($home)
+            <div class="mt-6 max-w-md max-md:mx-auto md:max-w-[47%]">
+                <a class="inline-flex min-h-11 items-center gap-2 font-bold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-300"
+                    href="mailto:{{ config('portfolio.email') }}?subject={{ rawurlencode('WhatsApp introduction') }}&amp;body={{ rawurlencode('Hi Aayushman, could we talk on WhatsApp about my project?') }}">
+                    <x-icon name="whatsapp" class="size-5 shrink-0" /> Request a WhatsApp chat by email
+                </a>
+                <p class="text-sm leading-relaxed text-muted">We can exchange numbers privately if WhatsApp works for both of us.</p>
+            </div>
+        @endunless
     </div>
 
     <x-panorama />

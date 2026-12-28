@@ -1,4 +1,4 @@
-{{-- GitHub Pages can issue in-person tickets until the private queue is connected. --}}
+{{-- Online bookings use the print API. The separate in-person build keeps tickets on the device. --}}
 @php
     $online = config('portfolio.online_prints');
 @endphp

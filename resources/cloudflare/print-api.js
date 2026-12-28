@@ -153,25 +153,46 @@ async function dashboard(env, body, now) {
     });
 }
 
+// Only the authenticated owner may look up a name and code. Never trust a screenshot's status.
+async function matchingTicket(env, body) {
+    const code = typeof body.code === 'string' ? body.code.replace(/[- ]/g, '').toUpperCase() : '';
+    const name = clean(body.name, 40);
+    if (!name || !/^[0-9A-F]{12}$/.test(code)) return null;
+    const order = await env.DB.prepare('SELECT ' + orderColumns + ' FROM print_orders WHERE code = ?')
+        .bind(code).first();
+    return order && order.name.toLowerCase() === name.toLowerCase() ? { code, order } : null;
+}
+
+async function verifyTicket(env, body, now) {
+    const match = await matchingTicket(env, body);
+    if (!match) return fail('No matching ticket. Check the full name and code.', 404);
+    const { order } = match;
+    const status = order.paid ? 'paid' : order.cancelled ? 'cancelled' : order.expires <= now ? 'expired'
+        : order.ready ? 'ready' : 'active';
+    return response({ status, order, now });
+}
+
 async function manage(env, action, body, now) {
     if (!Number.isSafeInteger(body.id) || body.id < 1) return fail('Select a booking.');
     const changes = { ready: 'ready = ?', undo: 'ready = NULL', cancel: 'cancelled = ?', redeem: 'paid = ?, price = ?' };
     if (!Object.hasOwn(changes, action)) return fail('Unknown action.', 404);
     const args = action === 'undo' ? [] : [now];
+    const identity = [];
     let guard = '';
     if (action === 'redeem') {
-        const code = typeof body.code === 'string' ? body.code.replace(/[- ]/g, '').toUpperCase() : '';
-        if (!/^[0-9A-F]{12}$/.test(code)) return fail('Enter the full code from the student’s ticket.');
         if (!Number.isInteger(body.price) || body.price < 1 || body.price > 100000) return fail('Enter a price between Rs. 1 and 100,000.');
+        const match = await matchingTicket(env, body);
+        if (!match || match.order.id !== body.id) return fail('The name and code do not match this booking.', 409);
+        if (match.order.paid) return fail('Already used. No second payment was recorded.', 409);
         args.push(body.price);
-        guard = ' AND code = ?';
+        guard = ' AND code = ? AND name = ?';
+        identity.push(match.code, match.order.name);
     } else if (action === 'ready') {
         guard = ' AND ready IS NULL';
     } else if (action === 'undo') {
         guard = ' AND ready IS NOT NULL';
     }
-    args.push(body.id, now);
-    if (action === 'redeem') args.push(body.code.replace(/[- ]/g, '').toUpperCase());
+    args.push(body.id, now, ...identity);
 
     // Only one phone can redeem a code, even if two payment taps arrive at once.
     const updated = await env.DB.prepare('UPDATE print_orders SET ' + changes[action] +
@@ -225,7 +246,13 @@ async function dispatch(request, env) {
     }
     const session = await env.DB.prepare('SELECT 1 FROM owner_sessions WHERE token_hash = ? AND expires > ?').bind(tokenHash, now).first();
     if (!session) return fail('Please sign in again.', 401);
+    // PRINT_LAB is a separately encrypted Worker secret. It never enters the booking tables or public build.
+    if (action === 'print-lab') {
+        if (!env.PRINT_LAB?.startsWith('PL1.')) return fail('No private snapshot is configured.', 404);
+        return response({ snapshot: env.PRINT_LAB });
+    }
     if (action === 'import') return importOrder(env, body, now);
+    if (action === 'verify') return verifyTicket(env, body, now);
     if (action === 'list') return dashboard(env, body, now);
     return manage(env, action, body, now);
 }

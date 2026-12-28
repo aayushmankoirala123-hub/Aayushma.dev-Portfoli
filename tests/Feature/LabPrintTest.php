@@ -46,12 +46,14 @@ describe('student bookings', function (): void {
         ]);
         $ticketPage = $this->get(route('lab-prints.ticket'))->assertOk()
             ->assertSeeHtml('name="robots" content="noindex,nofollow"')
+            ->assertSeeHtml('id="choose-chat"')
+            ->assertDontSeeHtml('wa.me/')
             ->assertSee([$ticket->displayCode(), '10%', $booking['name'], $booking['report']])
             ->assertDontSeeHtml([$booking['name'], $booking['report']]);
         expect($ticketPage->headers->hasCacheControlDirective('no-store'))->toBeTrue();
 
         $this->travel(7)->days();
-        $this->get(route('lab-prints.ticket'))->assertOk()->assertSee('This ticket expired')->assertDontSee('Copy code');
+        $this->get(route('lab-prints.ticket'))->assertOk()->assertSee('This ticket expired')->assertDontSee(['Copy code', 'Share on WhatsApp']);
     });
 
     test('resubmitting the same form returns the same ticket', function (): void {
@@ -152,7 +154,7 @@ describe('owner pickup', function (): void {
         $ticket = LabPrint::factory()->create(['code' => 'AABB0123CDEF', 'copies' => 3]);
         config(['lab_prints.discount_percent' => 20]);
 
-        $response = $this->post(route('lab-prints.verify'), ['code' => 'aabb-0123-cdef', 'price' => $price]);
+        $response = $this->post(route('lab-prints.verify'), ['name' => $ticket->name, 'code' => 'aabb-0123-cdef', 'price' => $price]);
 
         $response->assertOk()->assertSee(['AABB-0123-CDEF', $saved, $due]);
         expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
@@ -162,13 +164,28 @@ describe('owner pickup', function (): void {
         'including paisa' => [137, 'Rs. 13.70', 'Rs. 123.30'],
     ]);
 
+    test('a name and code can be checked before pricing and neither a missing nor different name can redeem', function (): void {
+        $ticket = LabPrint::factory()->create(['name' => 'Asha Koirala']);
+        $pickup = ['name' => '  ASHA   koirala ', 'code' => $ticket->displayCode()];
+        $this->post(route('lab-prints.verify'), $pickup)->assertOk()
+            ->assertSee('Name and code match')->assertSee('Unused')->assertDontSee('Mark paid');
+
+        foreach (['verify', 'redeem'] as $action) {
+            $this->post(route('lab-prints.'.$action), ['code' => $ticket->code, 'price' => 80])->assertSessionHasErrors('name');
+            $this->post(route('lab-prints.'.$action), ['name' => 'Asha', 'code' => $ticket->code, 'price' => 80])->assertSessionHasErrors('code');
+        }
+
+        $this->post(route('lab-prints.redeem'), $pickup)->assertSessionHasErrors('price');
+        $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
+    });
+
     test('confirming pickup stores the original total and prevents a second redemption', function (): void {
         $this->freezeTime();
         $this->post(route('lab-prints.store'), [
             'name' => 'Asha', 'report' => 'Physics', 'copies' => 2, 'request_id' => (string) Str::uuid(),
         ])->assertRedirectToRoute('lab-prints.ticket');
         $ticket = LabPrint::sole();
-        $pickup = ['code' => $ticket->code, 'price' => 200];
+        $pickup = ['code' => $ticket->code, 'name' => $ticket->name, 'price' => 200];
         $receipt = ['redeemed_at' => now(), 'price_rupees' => 200];
 
         $this->post(route('lab-prints.redeem'), $pickup)->assertRedirectToRoute('lab-prints.desk')
@@ -180,7 +197,7 @@ describe('owner pickup', function (): void {
         $this->travel(1)->minute();
         $this->post(route('lab-prints.verify'), $pickup)->assertRedirectToRoute('lab-prints.desk')
             ->assertSessionHasErrors(['code' => 'This ticket has already been redeemed.']);
-        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'price' => 999])
+        $this->post(route('lab-prints.redeem'), ['code' => $ticket->code, 'name' => $ticket->name, 'price' => 999])
             ->assertRedirectToRoute('lab-prints.desk')->assertSessionHasErrors('code');
         $this->assertDatabaseHas($ticket, $receipt);
     });
@@ -189,7 +206,7 @@ describe('owner pickup', function (): void {
         $this->freezeSecond();
         $ticket = LabPrint::factory()->create(['expires_at' => now()]);
 
-        $response = $this->post(route('lab-prints.'.$action), ['code' => $ticket->code, 'price' => 200]);
+        $response = $this->post(route('lab-prints.'.$action), ['code' => $ticket->code, 'name' => $ticket->name, 'price' => 200]);
 
         $response->assertRedirectToRoute('lab-prints.desk')->assertSessionHasErrors('code');
         $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
@@ -203,9 +220,9 @@ describe('owner pickup', function (): void {
         $response->assertRedirectToRoute('lab-prints.desk')->assertSessionHasErrors($errors);
         $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
     })->with([
-        'missing inputs' => ['verify', [], ['code', 'price']],
+        'missing inputs' => ['verify', [], ['code', 'name']],
         'incomplete code' => ['verify', ['code' => 'abc', 'price' => 100], ['code' => 'Enter the 12 characters on the ticket.']],
-        'unknown ticket' => ['verify', ['code' => 'FFFFFFFFFFFF', 'price' => 200], ['code' => 'Ticket not found. Check the code and try again.']],
+        'unknown ticket' => ['verify', ['code' => 'FFFFFFFFFFFF', 'name' => 'Sam', 'price' => 200], ['code' => 'No matching ticket. Check the full name and code.']],
         'fractional price' => ['verify', ['code' => 'AABB0123CDEF', 'price' => '20.5'], ['price' => 'Enter the total price in whole rupees.']],
         'zero price' => ['redeem', ['code' => 'AABB0123CDEF', 'price' => 0], ['price']],
         'price above limit' => ['redeem', ['code' => 'AABB0123CDEF', 'price' => 100001], ['price']],
