@@ -61,7 +61,7 @@
                 @include('lab-prints.partials.print-lab')
                 <details id="print-lab" class="mb-5 rounded-3xl border border-rule bg-card p-5 sm:p-6">
                     <summary class="cursor-pointer text-lg font-bold tracking-tight">PRINT-LAB · Cloud editor</summary>
-                    <p class="mt-2 text-sm text-muted">For separately imported cloud records. Edits here leave the original table and print queue unchanged.</p>
+                    <p class="mt-2 text-sm text-muted">Edit imported cloud records here. This editor cannot modify the original table or your print queue.</p>
                 </details>
                 <script type="module" src="../print-lab.js"></script>
             @endunless
