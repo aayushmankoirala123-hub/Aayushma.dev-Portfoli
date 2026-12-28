@@ -51,6 +51,11 @@ test('GitHub Pages contains only public pages with working navigation and assets
         ->not->toContain('ADMIN_DIGEST', 'ADMIN_KEY', 'localhost', '_token', 'owner.hash');
     $dashboard = HTMLDocument::createFromString($admin);
     expect($dashboard->querySelector('#desk-content[hidden]'))->not->toBeNull();
+    expect($dashboard->querySelector('#desk-content[hidden] #print-lab'))->not->toBeNull();
+    $disk->assertExists('print-lab.js');
+    expect($disk->get('admin/pickups/index.html'))->not->toContain('print-lab.js');
+    expect($dashboard->querySelector('#desk-content[hidden] #check-ticket'))->not->toBeNull();
+    expect($dashboard->querySelector('#check-fields #pickup-name[required]'))->not->toBeNull();
     expect($dashboard->querySelector('#orders')?->textContent)->toBe('');
     expect($dashboard->querySelector('#pickup-backups'))->toBeNull();
     expect($dashboard->querySelector('input[type="password"]')?->hasAttribute('value'))->toBeFalse();
@@ -78,7 +83,7 @@ test('published certificate links encode special characters and keep the origina
     expect($skills->querySelector('main a[href="../certificates/"] [data-certificate-count]')?->textContent)->toContain('1');
 });
 
-test('retired notes stay out of navigation and publication without touching stored files', function (): void {
+test('retired notes routes and files stay out of the site without deleting stored files', function (): void {
     $pages = Storage::fake('pages');
     $notes = Storage::fake('notes');
     config(['portfolio.notes_path' => $notes->path(''), 'portfolio.publish_path' => $pages->path('')]);
@@ -125,11 +130,11 @@ test('the hosted form waits for a server ticket without exposing a session or as
     expect($page->querySelector('#online-ticket[hidden]'))->not->toBeNull();
     expect($page->querySelector('#online-ticket #share-options:not([open]) button#choose-chat[type="button"]'))->not->toBeNull();
     $desk = HTMLDocument::createFromString($disk->get('dashboard/index.html'));
-    expect($desk->querySelector('#desk-content[hidden] #print-lab:not([open]) #lab-password[type="password"]'))->not->toBeNull();
+    expect($desk->querySelector('#desk-content[hidden] #print-lab-original:not([open]) #lab-password[type="password"]'))->not->toBeNull();
     expect($desk->querySelector('#lab-rows')?->textContent)->toBe('');
     expect($disk->get('dashboard/index.html'))->not->toContain('PL1.', 'print-lab.enc', 'data-source=', 'owner.hash');
-    expect($html)->not->toContain('id="print-lab"');
-    expect($disk->get('admin/pickups/index.html'))->not->toContain('id="print-lab"');
+    expect($html)->not->toContain('id="print-lab"', 'id="print-lab-original"');
+    expect($disk->get('admin/pickups/index.html'))->not->toContain('id="print-lab"', 'id="print-lab-original"');
     expect($desk->querySelector('#desk-content[hidden] #check-ticket #check-name[required]'))->not->toBeNull();
     expect($desk->querySelector('#check-ticket #check-code[required]'))->not->toBeNull();
     expect($desk->querySelector('#review-pickup[hidden]'))->not->toBeNull();
@@ -194,7 +199,7 @@ test('the Worker renders online booking and owner pages without touching GitHub 
     $this->artisan('portfolio:publish', ['--worker' => true])->assertSuccessful();
 
     expect($worker->allFiles())->toEqualCanonicalizing([
-        '_headers', 'dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html', 'lab-prints/index.html',
+        '_headers', 'print-lab.js', 'dashboard/index.html', 'admin/index.html', 'admin/pickups/index.html', 'lab-prints/index.html',
     ]);
     expect($pages->get('dashboard/index.html'))->toBe('existing page');
     expect($worker->get('dashboard/index.html'))->toContain('id="owner-login"', 'noindex,nofollow')

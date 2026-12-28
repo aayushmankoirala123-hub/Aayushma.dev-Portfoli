@@ -108,7 +108,7 @@ class PrintDeskController extends Controller
         if ($walkIn) {
             return to_route('lab-prints.desk')
                 ->with('success', "Added {$ticket->name}. Check the name and code before taking payment.")
-                ->withInput(['code' => $ticket->displayCode()]);
+                ->withInput(['code' => $ticket->displayCode(), 'name' => $ticket->name]);
         }
 
         return to_route('lab-prints.desk')
@@ -210,7 +210,6 @@ class PrintDeskController extends Controller
         }
 
         $now = now();
-
         $updated = $this->activeBookings()
             ->whereKey($ticket->id)
             ->where('code', $ticket->code)

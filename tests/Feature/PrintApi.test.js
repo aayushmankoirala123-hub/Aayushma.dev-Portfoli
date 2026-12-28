@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { parseLabCsv } from '../../public/print-lab.js';
+import { checkTicket, pastedTicket } from '../../resources/js/ticket-check.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -19,6 +21,24 @@ function booking() {
 }
 
 // Run the Worker's SQL against a fresh SQLite database for each test, without a Cloudflare account.
+function d1(db) {
+    return {
+        prepare(sql) {
+            const statement = db.prepare(sql);
+            return {
+                bind(...values) {
+                    return {
+                        first: () => statement.get(...values) ?? null,
+                        run: () => statement.run(...values),
+                        all: () => ({ results: statement.all(...values) }),
+                    };
+                },
+            };
+        },
+        batch: statements => statements.map(statement => statement.all()),
+    };
+}
+
 function printDesk(t) {
     const db = new DatabaseSync(':memory:');
     t.after(() => db.close());
@@ -26,21 +46,7 @@ function printDesk(t) {
     const password = crypto.randomUUID();
     const env = {
         ADMIN_DIGEST: createHash('sha256').update(password).digest('hex'),
-        DB: {
-            prepare(sql) {
-                const statement = db.prepare(sql);
-                return {
-                    bind(...values) {
-                        return {
-                            first: () => statement.get(...values) ?? null,
-                            run: () => statement.run(...values),
-                            all: () => ({ results: statement.all(...values) }),
-                        };
-                    },
-                };
-            },
-            batch: statements => statements.map(statement => statement.all()),
-        },
+        DB: d1(db),
     };
 
     async function send(action, body = {}, cookie = '', headers = {}) {
@@ -109,6 +115,33 @@ test('only the owner can manage orders and sign-out revokes the session', async 
     assert.equal((await send('list', {}, other)).status, 401);
 });
 
+test('a pasted ticket fills only the code and name', () => {
+    assert.deepEqual(pastedTicket('Ticket: 0123-4567-ABCD\r\nName: Sample'), { code: '0123-4567-ABCD', name: 'Sample' });
+    assert.equal(pastedTicket('Ticket: 0123-4567-ABCD'), null);
+    assert.equal(pastedTicket('Ticket: 0123-4567-ABCD\nName: First\nName: Second'), null);
+});
+
+test('a read-only owner check requires the right code and name even if a report contains the code', async t => {
+    const { send, signIn } = printDesk(t);
+    const cookie = await signIn();
+    const request = async (action, body) => {
+        assert.equal(action, 'verify');
+        return (await send(action, body, cookie)).data;
+    };
+    const { data: { order } } = await send('book', { ...booking(), name: 'Test User', report: 'Lab 0000-0000-0000' });
+    await assert.rejects(checkTicket(request, 'bad', order.name), /12 characters/);
+    await assert.rejects(checkTicket(request, '000000000000', order.name), /No matching/);
+    await assert.rejects(checkTicket(request, order.code, 'Different'), /No matching/);
+    await assert.rejects(checkTicket(request, order.code, order.name, order.id + 1), /different booking/);
+    const match = await checkTicket(request, order.code.toLowerCase(), ' test   user ');
+    assert.equal(match.order.id, order.id);
+    assert.equal(match.order.paid, null);
+    await send('ready', { id: order.id }, cookie);
+    assert.ok((await checkTicket(request, order.code, order.name)).order.ready);
+    await send('redeem', { id: order.id, name: order.name, code: order.code, price: 100 }, cookie);
+    await assert.rejects(checkTicket(request, order.code, order.name), /Already redeemed/);
+});
+
 test('PRINT-LAB needs an owner session and a separate password, and cannot change bookings', async t => {
     const { send, signIn, env, password } = printDesk(t);
     const cookie = await signIn();
@@ -153,6 +186,7 @@ test('WhatsApp opens a chat chooser with just the four visible ticket fields', (
 test('pasted WhatsApp details and older device tickets are only a shortcut for filling fields', () => {
     const ticket = { code: 'ABCD-1234-5678', name: 'Sam & दीप', report: 'C# lab', copies: '2' };
     const message = new URL(whatsappDraft(ticket)).searchParams.get('text');
+    assert.deepEqual(pastedTicket(message), { code: ticket.code, name: ticket.name });
     assert.deepEqual(parseSharedTicket(message.replaceAll('\n', '\r\n')), { ...ticket, expires: undefined });
     const expires = '2027-01-02T10:00:00.000Z';
     assert.deepEqual(parseSharedTicket(message + '\nExpires: ' + expires), { ...ticket, expires });
@@ -377,4 +411,98 @@ test('an inaccessible, ambiguous or incorrect zone stops deployment without reve
     await assert.rejects(zoneCredentials(token, async () => new Response(token, { status: 403 })),
         error => error.message.includes('No access') && !error.message.includes(token));
     await assert.rejects(zoneCredentials('invalid', () => assert.fail('Do not send malformed credentials')), /Check/);
+});
+
+function printLab(t) {
+    const desk = printDesk(t);
+    const privateDb = new DatabaseSync(':memory:');
+    t.after(() => privateDb.close());
+    privateDb.exec(readFileSync(new URL('../../resources/cloudflare/print-lab.sql', import.meta.url), 'utf8'));
+    desk.env.PRIVATE_DB = d1(privateDb);
+    desk.env.DATABASE_PASSWORD = crypto.randomUUID();
+    return { ...desk, privateDb };
+}
+
+const labels = ['One', 'Two', 'Three', 'Four', 'Five'];
+const cells = ['001', '', 'X, Y', 'Example', ''];
+
+test('CSV preview preserves blank cells, quotes and line breaks, and rejects the wrong table shape', () => {
+    const csv = '\uFEFFOne,Two,Three,Four,Five\r\n001,,"X, Y","a ""quote""\nline",\r\n';
+    assert.deepEqual(parseLabCsv(csv), { labels, rows: [['001', '', 'X, Y', 'a "quote"\nline', '']] });
+    assert.throws(() => parseLabCsv(csv, [...labels].reverse()), /match/);
+    assert.throws(() => parseLabCsv('A,B,C,D,E\n1,2,3\n'), /row 2/);
+    assert.throws(() => parseLabCsv('A,B,C,D,E\n1,2,3,4,"'), /Unclosed/);
+    assert.throws(() => parseLabCsv('A,B,C,D,E\n' + '1,2,3,4,5\n'.repeat(51)), /50/);
+});
+
+test('database access fails closed without a binding, owner session or independent database password', async t => {
+    const { send, signIn, env } = printDesk(t);
+    assert.equal((await send('database', { op: 'list' })).status, 401);
+    const cookie = await signIn();
+    assert.equal((await send('database', { op: 'list' }, cookie)).status, 503);
+    env.PRIVATE_DB = env.DB;
+    assert.equal((await send('database', { op: 'unlock' }, cookie)).status, 503);
+    assert.equal((await send('list', {}, cookie)).status, 200);
+});
+
+test('five failed unlocks cause a timed block even across owner sessions and IP addresses', async t => {
+    const { send, signIn, env, privateDb } = printLab(t);
+    const cookie = await signIn();
+    for (let i = 1; i <= 5; i++) {
+        const response = await send('database', { op: 'unlock', password: crypto.randomUUID() }, cookie);
+        assert.equal(response.status, i === 5 ? 429 : 403);
+    }
+    const valid = { op: 'unlock', password: env.DATABASE_PASSWORD };
+    const blocked = await send('database', valid, await signIn(), { 'CF-Connecting-IP': '192.0.2.1' });
+    assert.equal(blocked.status, 429);
+    assert.ok(blocked.data.retryAfter > 0 && blocked.data.retryAfter <= 900);
+    privateDb.exec('UPDATE lab_attempts SET expires = 0');
+    assert.equal((await send('database', valid, cookie)).status, 200);
+});
+
+test('database keys are tied to one owner session, revocable and short-lived', async t => {
+    const { send, signIn, env, privateDb } = printLab(t);
+    const cookie = await signIn();
+    assert.deepEqual((await send('database', { op: 'status' }, cookie)).data, { configured: true });
+    const unlock = async () => (await send('database', { op: 'unlock', password: env.DATABASE_PASSWORD }, cookie)).data.key;
+    const key = await unlock();
+    assert.equal((await send('database', { op: 'list' }, cookie)).status, 403);
+    assert.equal((await send('database', { op: 'list', key }, await signIn())).status, 403);
+    assert.equal((await send('database', { op: 'lock', key }, cookie)).status, 200);
+    assert.equal((await send('database', { op: 'list', key }, cookie)).status, 403);
+    const expired = await unlock();
+    privateDb.exec('UPDATE lab_sessions SET expires = 0');
+    assert.equal((await send('database', { op: 'list', key: expired }, cookie)).status, 403);
+    const last = await unlock();
+    await send('logout', {}, cookie);
+    assert.equal((await send('database', { op: 'list', key: last }, cookie)).status, 401);
+});
+
+test('import, edit, trash and restore preserve repeated rows and leave the booking database intact', async t => {
+    const { send, signIn, db, env } = printLab(t);
+    assert.equal((await send('book', booking())).status, 200);
+    const before = db.prepare('SELECT * FROM print_orders').all();
+    const cookie = await signIn();
+    const { data: { key } } = await send('database', { op: 'unlock', password: env.DATABASE_PASSWORD }, cookie);
+    const lab = (op, data = {}) => send('database', { op, key, ...data }, cookie);
+    const data = { labels, rows: [cells, cells] };
+    assert.equal((await lab('import', { labels, rows: [cells, ['bad']] })).status, 400);
+    assert.equal((await lab('list')).data.labels, null);
+    assert.deepEqual((await lab('import', data)).data, { added: 2, skipped: 0 });
+    assert.equal((await lab('import', { ...data, labels: labels.slice().reverse() })).status, 409);
+    const row = (await lab('list')).data.rows[0];
+    assert.deepEqual(row.cells, cells);
+    assert.equal((await lab('edit', { ...row, cells: ['New', '', '', '', ''] })).status, 200);
+    assert.equal((await lab('delete', row)).status, 409);
+    assert.equal((await lab('delete', { id: row.id, revision: 2 })).status, 200);
+    assert.deepEqual((await lab('import', data)).data, { added: 0, skipped: 2 });
+    assert.equal((await lab('list')).data.rows.length, 1);
+    const removed = (await lab('list', { trash: true })).data.rows[0];
+    assert.equal(removed.cells[0], 'New');
+    assert.equal((await lab('restore', removed)).status, 200);
+    const manual = { labels, rows: [cells], requestId: crypto.randomUUID() };
+    assert.equal((await lab('add', manual)).data.added, 1);
+    assert.equal((await lab('add', manual)).data.skipped, 1);
+    assert.equal((await lab('list')).data.rows.length, 3);
+    assert.deepEqual(db.prepare('SELECT * FROM print_orders').all(), before);
 });

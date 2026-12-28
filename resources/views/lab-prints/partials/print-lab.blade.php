@@ -1,7 +1,7 @@
 {{-- The static HTML never contains a password, a student record or the encrypted file. --}}
-<details id="print-lab" class="mb-5 min-w-0 rounded-3xl border border-rule bg-card p-5 sm:p-6 print:hidden"
+<details id="print-lab-original" class="mb-5 min-w-0 rounded-3xl border border-rule bg-card p-5 sm:p-6 print:hidden"
     @unless (config('portfolio.static')) data-source="{{ route('lab-prints.records', absolute: false) }}" @endunless>
-    <summary class="cursor-pointer text-lg font-bold text-accent">PRINT-LAB database <span class="ml-2 text-sm text-muted">Read only</span></summary>
+    <summary class="cursor-pointer text-lg font-bold text-accent">PRINT-LAB · Original table <span class="ml-2 text-sm text-muted">Read only</span></summary>
     <p class="mt-2 text-sm leading-relaxed text-muted">A saved copy of your original table. These rows stay separate from bookings and payment totals. It locks when you leave the tab or after five minutes.</p>
     <form id="lab-unlock" method="dialog" class="mt-4 flex flex-wrap items-end gap-3" autocomplete="off">
         <label class="grid min-w-0 grow gap-2 text-sm font-bold">Database password

@@ -59,6 +59,11 @@
 
             @unless ($local)
                 @include('lab-prints.partials.print-lab')
+                <details id="print-lab" class="mb-5 rounded-3xl border border-rule bg-card p-5 sm:p-6">
+                    <summary class="cursor-pointer text-lg font-bold tracking-tight">PRINT-LAB · Cloud editor</summary>
+                    <p class="mt-2 text-sm text-muted">For separately imported cloud records. Edits here leave the original table and print queue unchanged.</p>
+                </details>
+                <script type="module" src="../print-lab.js"></script>
             @endunless
             <section aria-labelledby="check-title" class="mb-5 rounded-3xl border border-rule bg-wash p-5 sm:p-6">
                 <h2 class="text-xl font-bold tracking-tight" id="check-title">{{ $local ? 'Check this device’s log' : 'Check a ticket' }}</h2>
@@ -158,13 +163,15 @@
                         <x-icon name="close" class="size-5" />
                     </button>
                 </div>
-                <p id="action-order" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
-                <fieldset id="pickup-fields" class="mt-5">
+                <p id="action-order" role="status" class="mt-2 text-sm leading-relaxed wrap-anywhere text-muted"></p>
+                <fieldset id="check-fields" class="mt-5">
                     <label class="print-label" for="pickup-code">Student’s ticket code</label>
                     <input id="pickup-code" class="print-input font-mono uppercase" placeholder="XXXX-XXXX-XXXX" required autocomplete="off" maxlength="20">
                     <label class="print-label mt-4" for="pickup-name">Name on the ticket</label>
                     <input id="pickup-name" class="print-input" required autocomplete="off" maxlength="40">
-                    <label class="print-label mt-4" for="pickup-price">Original total for all copies (NPR)</label>
+                </fieldset>
+                <fieldset id="pickup-fields" class="mt-5" disabled hidden>
+                    <label class="print-label" for="pickup-price">Original total for all copies (NPR)</label>
                     <input id="pickup-price" class="print-input" type="number" min="1" max="100000" required inputmode="numeric" placeholder="Whole rupees">
                 </fieldset>
                 <dl id="amounts" class="mt-4 space-y-2 rounded-2xl bg-wash p-4 text-sm tabular-nums" hidden>

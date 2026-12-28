@@ -335,8 +335,8 @@ if (document.getElementById('online-desk')) {
     import('./print-desk.js').then(({ setupDesk }) => setupDesk()).catch(() => {
         document.getElementById('desk-error').textContent = 'The dashboard could not load. Refresh the page to try again.';
     });
-} else if (document.getElementById('print-lab')) {
-    const panel = document.getElementById('print-lab');
+} else if (document.getElementById('print-lab-original')) {
+    const panel = document.getElementById('print-lab-original');
     // The Laravel route is protected by the same owner session as the rest of the desk.
     const load = async () => {
         const response = await fetch(panel.dataset.source, { mode: 'same-origin', cache: 'no-store' });

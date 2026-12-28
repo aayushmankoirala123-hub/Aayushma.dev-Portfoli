@@ -60,6 +60,22 @@ test('the homepage shares its sections with the standalone pages and keeps print
     expect($ids)->toBe(array_values(array_unique($ids)));
 });
 
+test('contact offers editable drafts without publishing a WhatsApp number', function (): void {
+    $response = $this->get(route('contact'))->assertOk()->assertDontSee('wa.me');
+    $page = HTMLDocument::createFromString($response->getContent());
+
+    expect($page->querySelectorAll('a[href^="mailto:"][href*="subject="][href*="body="]'))->toHaveCount(4);
+    $response->assertSeeText('Request a WhatsApp chat');
+});
+
+test('the projects page links to the public source repositories', function (): void {
+    $response = $this->get(route('project'))->assertOk();
+
+    foreach (['Bitm-3rd-sem-WEB-1-LAB-WORK', 'basic-website-demo', 'My-portfoli-by-hand'] as $repo) {
+        $response->assertSee(config('portfolio.social.GitHub').'/'.$repo);
+    }
+});
+
 test('the skills section links to the certificate collection even when empty', function (string $path): void {
     $photos = Storage::fake('certificates');
     config(['portfolio.certificate_path' => $photos->path('')]);

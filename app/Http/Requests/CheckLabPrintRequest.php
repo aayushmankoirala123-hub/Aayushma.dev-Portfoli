@@ -11,6 +11,10 @@ class CheckLabPrintRequest extends FormRequest
     /** Accept codes typed with or without spaces and hyphens. */
     protected function prepareForValidation(): void
     {
+        if (! $this->has('name') && $this->has('ticket_name')) {
+            $this->merge(['name' => $this->input('ticket_name')]);
+        }
+
         if (is_string($this->code)) {
             $this->merge(['code' => strtoupper(str_replace(['-', ' '], '', $this->code))]);
         }

@@ -120,7 +120,7 @@ describe('student bookings', function (): void {
 test('visitors cannot check or spend a ticket at the print desk', function (string $action): void {
     $ticket = LabPrint::factory()->create();
 
-    $response = $this->post(route('lab-prints.'.$action), ['code' => $ticket->code, 'price' => 200]);
+    $response = $this->post(route('lab-prints.'.$action), ['code' => $ticket->code, 'ticket_name' => $ticket->name, 'price' => 200]);
 
     $response->assertRedirectToRoute('lab-prints.login');
     $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
@@ -179,6 +179,29 @@ describe('owner pickup', function (): void {
         $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
     });
 
+    test('a valid code with the wrong name cannot be checked or redeemed', function (string $action): void {
+        $ticket = LabPrint::factory()->create(['name' => 'Example User']);
+
+        $response = $this->post(route('lab-prints.'.$action), [
+            'code' => $ticket->code, 'ticket_name' => 'Other User', 'price' => 100,
+        ]);
+
+        $response->assertRedirectToRoute('lab-prints.desk')
+            ->assertSessionHasErrors(['code' => 'No matching ticket. Check the full name and code.']);
+        $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
+    })->with(['verify', 'redeem']);
+
+    test('the owner can check a name with different case and spacing before payment', function (): void {
+        $ticket = LabPrint::factory()->create(['name' => 'Example User']);
+
+        $response = $this->post(route('lab-prints.verify'), [
+            'code' => $ticket->code, 'ticket_name' => ' example   USER ', 'price' => 100,
+        ]);
+
+        $response->assertOk()->assertSeeHtml('name="name" value="Example User"');
+        $this->assertDatabaseHas($ticket, ['redeemed_at' => null, 'price_rupees' => null]);
+    });
+
     test('confirming pickup stores the original total and prevents a second redemption', function (): void {
         $this->freezeTime();
         $this->post(route('lab-prints.store'), [
@@ -192,7 +215,7 @@ describe('owner pickup', function (): void {
             ->assertSessionHas('success', "Ticket redeemed for {$ticket->name}. Paid Rs. 180.00.");
         $this->assertDatabaseHas($ticket, $receipt);
         $this->get(route('lab-prints.ticket'))->assertOk()
-            ->assertSee(['Redeemed', 'Paid', 'Rs. 180.00'])->assertDontSee('Copy code');
+            ->assertSee(['Redeemed', 'Paid', 'Rs. 180.00'])->assertDontSee(['Copy code', 'Share on WhatsApp']);
 
         $this->travel(1)->minute();
         $this->post(route('lab-prints.verify'), $pickup)->assertRedirectToRoute('lab-prints.desk')
